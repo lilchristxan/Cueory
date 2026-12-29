@@ -1,4 +1,5 @@
 ---
+import FullscreenButton from './FullscreenButton.astro';
 /**
  * The top bar of a focused study screen (Christian's approved render, draft PR #1331): back, the mode's name with a menu
  * to the other ways to study, the logo top middle (the emblem on its own line above the bar on phones), then settings
@@ -56,7 +57,8 @@ const { id, name, lessonHref, otherModes, info } = Astro.props;
     <Wordmark loading="eager" variant="emblem" class="w-(--logo-emblem) sm:hidden" sizes="2.25rem" />
     <Wordmark class="hidden w-(--logo-width) sm:block" sizes="15rem" />
   </a>
-  <div class="flex flex-1 items-center justify-end gap-3 max-sm:flex-none">
+  <div class="flex flex-1 flex-wrap items-center justify-end gap-3 max-sm:min-w-0 max-sm:basis-auto">
+    <FullscreenButton />
     {/* client:only: nothing is pre-rendered, so without JavaScript only the note below shows. */}
     <div><StudySettings client:only="react" /></div>
     <noscript><span class="text-sm">Settings need JavaScript.</span></noscript>

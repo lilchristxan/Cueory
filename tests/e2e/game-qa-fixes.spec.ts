@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { markGameRulesSeen } from './clock';
 import { recordCspEvents, withoutWebkitSelectReports } from './csp-allow';
 
-// Fixes from the 25 Nov gameplay QA (docs/status/in-review/task-games-v2-qa-fixes.md). Each test fails on the build
+// Fixes from the 25 Nov gameplay QA (docs/STATUS.md, task-games-v2-qa-fixes). Each test fails on the build
 // before the fix. Games with a first-visit dialog start from empty storage; the rest of the suite starts as a returning
 // player (playwright.config.ts).
 

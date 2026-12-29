@@ -379,6 +379,10 @@ test('native image sharing waits for a fresh click after image preparation', asy
     } });
   });
   const dialog = await openResult(page);
+  const shareDiagnostics: string[] = [];
+  page.on('console', (message) => {
+    if (message.text().includes('[cueory:share]')) shareDiagnostics.push(message.text());
+  });
   let release!: () => void;
   const imageReady = new Promise<void>((resolve) => { release = resolve; });
   let requests = 0;
@@ -397,7 +401,14 @@ test('native image sharing waits for a fresh click after image preparation', asy
     await expect.poll(() => requests).toBe(1);
     // The concrete end state: the image is ready (a 'result copied.' status here would mean the budget ran out), and the
     // ready button waits for a fresh click. Nothing was shared during preparation or on its completion.
-    await expect(dialog.getByRole('status')).toHaveText('image ready. tap share image to open your share options.', { timeout: 10_000 });
+    try {
+      await expect(dialog.getByRole('status')).toHaveText('image ready. tap share image to open your share options.', { timeout: 10_000 });
+    } catch (error) {
+      if (shareDiagnostics.length > 0 && error instanceof Error) {
+        error.message += `\nStory image diagnostics:\n${shareDiagnostics.join('\n')}`;
+      }
+      throw error;
+    }
     const shareImage = dialog.getByRole('button', { name: 'share image', exact: true });
     await expect(shareImage).toBeEnabled();
     expect(await page.evaluate(() => (window as unknown as { nativeShares: unknown[] }).nativeShares)).toEqual([]);

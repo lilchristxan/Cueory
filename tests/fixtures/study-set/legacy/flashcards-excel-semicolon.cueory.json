@@ -1,0 +1,52 @@
+{
+  "format": "cueory-study-set",
+  "version": 1,
+  "id": "set-flashcards-excel-semicolon",
+  "title": "New set",
+  "description": "",
+  "language": "en",
+  "created": "2026-12-24T00:00:00Z",
+  "updated": "2026-12-24T00:00:00Z",
+  "author": {
+    "name": "",
+    "origin": "user"
+  },
+  "sample": false,
+  "scope": {
+    "course": "",
+    "module": "",
+    "objectives": []
+  },
+  "tags": [],
+  "sources": [],
+  "assets": [],
+  "items": [
+    {
+      "id": "row-2",
+      "kind": "term",
+      "status": "draft",
+      "created": "2026-12-24T00:00:00Z",
+      "updated": "2026-12-24T00:00:00Z",
+      "tags": [],
+      "sourceIds": [],
+      "front": "whisk",
+      "back": "adds air, slowly",
+      "ext": {
+        "csv": {
+          "Notes, sources": "kitchen drawer"
+        }
+      }
+    },
+    {
+      "id": "row-3",
+      "kind": "term",
+      "status": "draft",
+      "created": "2026-12-24T00:00:00Z",
+      "updated": "2026-12-24T00:00:00Z",
+      "tags": [],
+      "sourceIds": [],
+      "front": "salt; pepper",
+      "back": "on the table"
+    }
+  ]
+}

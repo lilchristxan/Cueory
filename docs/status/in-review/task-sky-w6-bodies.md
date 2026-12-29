@@ -1,1 +1,0 @@
-status: W6 (#1545) implements reference sun disc/glare, variable lunar phase and earthshine using the existing sky uniform contract; unit tests cover reference constants, phase geometry and azimuth wrap. Full verification requires repository CI (local checkout unavailable).

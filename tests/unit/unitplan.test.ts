@@ -55,13 +55,13 @@ describe('buildUnitPlan', () => {
     expect(lesson.open).toBe(true);
     expect(lesson.href).toBe('/learn/u01-t01-l01');
     expect(lesson.modes).toEqual([
-      { id: 'cards', href: '/learn/u01-t01-l01/cards', label: 'cards' },
-      { id: 'learn', href: '/learn/u01-t01-l01/learn-mode', label: 'learn' },
-      { id: 'label-it', href: '/learn/u01-t01-l01/label-it', label: 'label it' },
+      { id: 'cards', href: '/learn/u01-t01-l01/cards', label: 'Cards' },
+      { id: 'learn', href: '/learn/u01-t01-l01/learn-mode', label: 'Learn' },
+      { id: 'label-it', href: '/learn/u01-t01-l01/label-it', label: 'Label it' },
     ]);
   });
   it('takes labels from the study-mode config', () => {
-    const names = new Map(studyModes.map((m) => [m.id, m.name]));
+    const names = new Map(studyModes.map((m) => [m.id, m.name.replace(/^[a-z]/, (c) => c.toUpperCase())]));
     for (const mode of plan.topics[0]!.lessons[0]!.modes) expect(mode.label).toBe(names.get(mode.id as never));
   });
   it('leaves a closed lesson without href or modes', () => {

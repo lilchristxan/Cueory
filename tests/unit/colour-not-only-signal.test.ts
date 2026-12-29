@@ -10,7 +10,7 @@ const cues: Array<[string, RegExp, string]> = [
   ['TriageGame', /✓/, 'a right place shows a tick'],
   ['OrganizerBoard', /✓ right/, 'a locked item says right'],
   ['MatchingBoard', /Matched/, 'a matched item says Matched'],
-  ['MatchingBoard', /selected/, 'a picked item says selected'],
+  ['MatchingBoard', /Selected/, 'a picked item says Selected'],
   ['FillInBoard', /resultMessage/, 'an answered item says right or wrong in words'],
   ['labelit/Canvas', /li-question[\s\S]*?\?[\s\S]*?li-ring|li-ring[\s\S]*?li-question/, 'the asked mask has a "?" and a dashed ring'],
   ['labelit/Review', /Again[\s\S]*Hard[\s\S]*Good[\s\S]*Easy/, 'ratings are words on the buttons'],

@@ -153,10 +153,19 @@ export function nextQuestion(
   const latest = selected.attempts.at(-1)?.attempt;
   let why: string;
   if (!latest) why = `'${concept}' is new to you.`;
-  else if (!latest.right) why = `more on '${concept}', which you missed last time, at level ${question.level}.`;
-  else why = `more on '${concept}', which has the fewest tries, at level ${question.level}.`;
+  else if (!latest.right) why = `More on '${concept}', which you missed last time, at level ${question.level}.`;
+  else why = `More on '${concept}', which has the fewest tries, at level ${question.level}.`;
 
   return { id: question.id, why };
+}
+
+/** Only a right answer at the earned level 3, since the last miss, confirms that level. */
+function confirmedAtThree(attempts: ConceptSummary['attempts']): boolean {
+  const lastMiss = attempts.findLastIndex(({ attempt }) => !attempt.right);
+  const lastRightAtThree = attempts.findLastIndex(({ attempt, question }) => attempt.right && question.level === 3);
+  // Between the last miss and the end, the earned level cannot decrease. Checking the latest
+  // level-3 success is therefore sufficient, and a fallback at a lower earned level cannot confirm it.
+  return lastRightAtThree > lastMiss && earnedLevel(attempts.slice(0, lastRightAtThree)) === 3;
 }
 
 /** Word-and-status progress for every concept, in the concepts' first-seen order. */
@@ -178,8 +187,8 @@ export function conceptStatus(
     } else if (summary.level === 2) {
       status = 'getting there';
       description = `'${concept}' is getting there.`;
-    } else if (!summary.attempts.some(({ attempt, question }) => attempt.right && question.level === 3)) {
-      // Level 3 is earned from lower levels; "got it" also needs a right answer at level 3 itself.
+    } else if (!confirmedAtThree(summary.attempts)) {
+      // A fallback or a success before demotion is not confirmation of the current level.
       status = 'getting there';
       description = `'${concept}' is getting there.`;
     } else {

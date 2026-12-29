@@ -29,7 +29,7 @@ describe('checkArguments', () => {
   it.each(badItems.map(value => ({ value })))('refuses the invalid item $value before transport', async ({ value }) => {
     const transport = fake();
     const answer = await checkAnswer(transport, value, ['a']);
-    expect(answer).toEqual({ ok: false, message: 'this question did not load correctly. please reload the page.' });
+    expect(answer).toEqual({ ok: false, message: 'This question did not load correctly. Please reload the page.' });
     expect(transport.rpc).not.toHaveBeenCalled();
   });
 
@@ -43,7 +43,7 @@ describe('checkArguments', () => {
   it('explains an empty pick without contacting the answer service', async () => {
     const transport = fake();
     expect(await checkAnswer(transport, item, [])).toEqual({
-      ok: false, message: 'choose between one and five different answers.',
+      ok: false, message: 'Choose between one and five different answers.',
     });
     expect(transport.rpc).not.toHaveBeenCalled();
   });
@@ -93,21 +93,21 @@ describe('checkAnswer', () => {
       ok: true, result: { right: false, key: ['a', 'c'], rationales },
     });
     expect(await checkAnswer(fake({ ...data, correct: true }), item, ['c', 'b'])).toEqual({
-      ok: false, message: 'something went wrong — please try again.',
+      ok: false, message: 'Something went wrong — please try again.',
     });
   });
 
   it('rejects a correctness flag that disagrees with the submitted choices and key', async () => {
     expect(await checkAnswer(fake({ ...result, correct: true, key: ['b'] }), item, ['a']))
-      .toEqual({ ok: false, message: 'something went wrong — please try again.' });
+      .toEqual({ ok: false, message: 'Something went wrong — please try again.' });
     expect(await checkAnswer(fake({ ...result, correct: false, key: ['a'] }), item, ['a']))
-      .toEqual({ ok: false, message: 'something went wrong — please try again.' });
+      .toEqual({ ok: false, message: 'Something went wrong — please try again.' });
   });
 
   it('maps a database refusal to plain words and exposes no returned feedback on failure', async () => {
     const error = { code: '55000', message: 'this question was updated; reload it and answer again', details: 'sample: private detail' };
     expect(await checkAnswer(fake(result, error), item, ['a'])).toEqual({
-      ok: false, message: 'this question was just updated — please reload the page and answer again.',
+      ok: false, message: 'This question was just updated — please reload the page and answer again.',
     });
   });
 
@@ -115,7 +115,7 @@ describe('checkAnswer', () => {
     const secret = 'sample: raw database detail';
     const transport: AnswerTransport = { rpc: vi.fn().mockRejectedValue(new Error(secret)) };
     for (const adapter of [fake(null, { message: secret }), transport]) {
-      expect(await checkAnswer(adapter, item, ['a'])).toEqual({ ok: false, message: 'something went wrong — please try again.' });
+      expect(await checkAnswer(adapter, item, ['a'])).toEqual({ ok: false, message: 'Something went wrong — please try again.' });
     }
   });
 
@@ -125,6 +125,6 @@ describe('checkAnswer', () => {
     { ...result, rationales: {} }, { ...result, rationales: { a: 1 } }, { ...result, rationales: { a: 'sample', f: 'sample' } },
     { ...result, version_id: item.item_id }, { correct: true, key: ['a'], rationales: result.rationales },
   ].map(data => ({ data })))('refuses malformed or wrong-version feedback $data', async ({ data }) => {
-    expect(await checkAnswer(fake(data), item, ['a'])).toEqual({ ok: false, message: 'something went wrong — please try again.' });
+    expect(await checkAnswer(fake(data), item, ['a'])).toEqual({ ok: false, message: 'Something went wrong — please try again.' });
   });
 });

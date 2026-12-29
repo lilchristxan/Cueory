@@ -152,8 +152,8 @@ test.describe('Task 172: real questions page as built (accounts off)', () => {
     const remote: string[] = [];
     page.on('request', request => { if (/supabase/.test(new URL(request.url()).hostname)) remote.push(request.url()); });
     await page.goto('/learn/questions?concept=sample-concept');
-    await expect(page.getByRole('heading', { level: 1, name: 'questions', exact: true })).toBeVisible();
-    await expect(page.getByTestId('questions-closed')).toHaveText('real questions open soon.');
+    await expect(page.getByRole('heading', { level: 1, name: 'Questions', exact: true })).toBeVisible();
+    await expect(page.getByTestId('questions-closed')).toHaveText('Real questions open soon.');
     await oneFlag(page);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
     const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
@@ -193,10 +193,10 @@ test.describe('Task 172: real questions with a fake project', () => {
     expect(seen.filter(request => request.path.includes('/rpc/'))).toEqual([]);
 
     await page.getByLabel('sample circle').check();
-    await page.getByRole('button', { name: 'check', exact: true }).click();
-    await expect(page.getByText('right.', { exact: true }).first()).toBeVisible();
+    await page.getByRole('button', { name: 'Check', exact: true }).click();
+    await expect(page.getByText('Right.', { exact: true }).first()).toBeVisible();
     await expect(page.getByText('sample rationale: a circle is a shape.')).toBeVisible();
-    await expect(page.getByText("you picked this, and it's right")).toBeVisible();
+    await expect(page.getByText("You picked this, and it's right")).toBeVisible();
 
     const checks = seen.filter(request => request.path === '/rest/v1/rpc/check_answer');
     expect(checks).toHaveLength(1);
@@ -206,7 +206,7 @@ test.describe('Task 172: real questions with a fake project', () => {
 
     await page.getByRole('button', { name: 'next question' }).click();
     await expect(page.getByText('question 2 of 2')).toBeVisible();
-    await expect(page.getByText('select all that apply')).toBeVisible();
+    await expect(page.getByText('Select all that apply')).toBeVisible();
     await expect(page.getByTestId('flag-probe')).toHaveText(`${uuid(12)} ${uuid(22)}`);
 
     const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
@@ -224,7 +224,7 @@ test.describe('Task 172: real questions with a fake project', () => {
       if (back) await fixture.fixtureSwitch('00000000-0000-4000-8000-00000000002a');
     }, back);
     await expect(page.getByRole('status').filter({ hasText: 'your signed-in account changed.' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'check', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Check', exact: true })).toHaveCount(0);
     await expect(page.getByTestId('flag-probe')).toHaveText('none');
     expect(seen.filter(request => request.path === '/rest/v1/rpc/check_answer')).toEqual([]);
   });
@@ -233,18 +233,18 @@ test.describe('Task 172: real questions with a fake project', () => {
     await mockProject(page, { checkReply: { correct: true, key: ['a'], rationales: {}, version_id: uuid(21) } });
     await openFixture(page, { signedIn: true });
     await page.getByLabel('sample circle').check();
-    await page.getByRole('button', { name: 'check', exact: true }).click();
+    await page.getByRole('button', { name: 'Check', exact: true }).click();
     // rpcerrors.ts: a reply without every key's rationale is refused and shown as one calm sentence.
-    await expect(page.getByText('something went wrong — please try again.').first()).toBeVisible();
-    await expect(page.getByRole('button', { name: 'check', exact: true })).toBeVisible();
-    await expect(page.getByText('right.', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('Something went wrong — please try again.').first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Check', exact: true })).toBeVisible();
+    await expect(page.getByText('Right.', { exact: true })).toHaveCount(0);
   });
 
   test('signed out: one sentence with sign-up and sign-in links, and no question is read', async ({ page }) => {
     const seen = await mockProject(page);
     await openFixture(page, { signedIn: false });
     const sentence = page.getByTestId('questions-signed-out');
-    await expect(sentence).toHaveText('sign in to answer real questions, or create a free account.');
+    await expect(sentence).toHaveText('Sign in to answer real questions, or create a free account.');
     const next = encodeURIComponent('/__questions-fixture?concept=sample-concept');
     await expect(sentence.getByRole('link', { name: 'create a free account' })).toHaveAttribute('href', `/signup?next=${next}`);
     await expect(sentence.getByRole('link', { name: 'sign in' })).toHaveAttribute('href', `/signin?next=${next}`);
@@ -259,7 +259,7 @@ test.describe('Task 172: real questions with a fake project', () => {
   test('an unknown concept says so, without asking for its items', async ({ page }) => {
     const seen = await mockProject(page);
     await openFixture(page, { signedIn: true, search: '?concept=sample-missing' });
-    await expect(page.getByTestId('questions-not-found')).toContainText('questions for this lesson are coming soon.');
+    await expect(page.getByTestId('questions-not-found')).toContainText('Questions for this lesson are coming soon.');
     await oneFlag(page);
     expect(seen.filter(request => request.path.startsWith('/rest/')).map(request => request.path)).toEqual(['/rest/v1/concepts']);
   });
@@ -276,7 +276,7 @@ test.describe('W20: clear question loading, empty, and retry states', () => {
     });
     try {
       await openFixture(page, { signedIn: true });
-      await expect(page.getByTestId('questions-loading')).toHaveText('loading questions…');
+      await expect(page.getByTestId('questions-loading')).toHaveText('Loading questions…');
       await expect(page.getByTestId('questions-loading')).toHaveAttribute('role', 'status');
     } finally {
       release();
@@ -289,7 +289,7 @@ test.describe('W20: clear question loading, empty, and retry states', () => {
     const seen = await mockProject(page, { empty: true });
     await openFixture(page, { signedIn: true });
     const empty = page.getByTestId('questions-not-found');
-    await expect(empty).toContainText('questions for this lesson are coming soon.');
+    await expect(empty).toContainText('Questions for this lesson are coming soon.');
     await expect(empty).toHaveAttribute('role', 'status');
     await expect(empty.getByRole('link', { name: 'back to the course library' })).toHaveAttribute('href', '/learn');
     await expect(page.locator('fieldset')).toHaveCount(0);
@@ -311,10 +311,10 @@ test.describe('W20: clear question loading, empty, and retry states', () => {
       await route.fallback();
     });
     await openFixture(page, { signedIn: true });
-    await expect(page.getByRole('alert')).toHaveText("couldn't load questions. please try again.");
+    await expect(page.getByRole('alert')).toHaveText("Couldn't load questions. Please try again.");
     await oneFlag(page);
     await expect(page.getByText('sample private server detail')).toHaveCount(0);
-    const retry = page.getByRole('button', { name: 'try again', exact: true });
+    const retry = page.getByRole('button', { name: 'Try again', exact: true });
     await expect(retry).toBeVisible();
     const retryRect = await retry.boundingBox();
     expect(retryRect?.width ?? 0).toBeGreaterThanOrEqual(44);
@@ -327,7 +327,7 @@ test.describe('W20: clear question loading, empty, and retry states', () => {
     await expect(retry).toHaveCSS('outline-style', 'solid');
     await page.keyboard.press('Enter');
     try {
-      await expect(page.getByTestId('questions-retry-loading')).toHaveText('loading questions…');
+      await expect(page.getByTestId('questions-retry-loading')).toHaveText('Loading questions…');
       await expect(retry).toHaveAttribute('aria-disabled', 'true');
       await expect(retry).toBeFocused();
       await expect(page.getByRole('alert')).toHaveCount(0);
@@ -338,7 +338,7 @@ test.describe('W20: clear question loading, empty, and retry states', () => {
     } finally {
       releaseRetry();
     }
-    await expect(page.getByRole('alert')).toHaveText("couldn't load questions. please try again.");
+    await expect(page.getByRole('alert')).toHaveText("Couldn't load questions. Please try again.");
     await expect(retry).toHaveAttribute('aria-disabled', 'false');
     await expect(retry).toBeFocused();
     await retry.click();
@@ -352,7 +352,7 @@ test.describe('W20: clear question loading, empty, and retry states', () => {
   test('failed load can recover to an empty state and moves focus to the next guidance', async ({ page }) => {
     const seen = await mockProject(page, { empty: true, failConceptReads: 1 });
     await openFixture(page, { signedIn: true });
-    await expect(page.getByRole('alert')).toHaveText("couldn't load questions. please try again.");
+    await expect(page.getByRole('alert')).toHaveText("Couldn't load questions. Please try again.");
     // Keyboard recovery keeps Firefox in keyboard modality while the app moves focus
     // to the empty guidance, so Tab reaches its library link with a visible ring.
     const retry = page.getByRole('button', { name: 'try again' });
@@ -360,7 +360,7 @@ test.describe('W20: clear question loading, empty, and retry states', () => {
     await expect(retry).toBeFocused();
     await page.keyboard.press('Enter');
     const empty = page.getByTestId('questions-not-found');
-    await expect(empty).toContainText('questions for this lesson are coming soon.');
+    await expect(empty).toContainText('Questions for this lesson are coming soon.');
     await expect(empty).toBeFocused();
     const back = empty.getByRole('link', { name: 'back to the course library' });
     await expect(back).toHaveAttribute('href', '/learn');
@@ -388,10 +388,10 @@ test.describe('W20: clear question loading, empty, and retry states', () => {
       const touchPage = await context.newPage();
       const seen = await mockProject(touchPage, { empty: true, failConceptReads: 1 });
       await openFixture(touchPage, { signedIn: true });
-      await expect(touchPage.getByRole('alert')).toHaveText("couldn't load questions. please try again.");
+      await expect(touchPage.getByRole('alert')).toHaveText("Couldn't load questions. Please try again.");
       await expect(touchPage.getByText('sample private server detail')).toHaveCount(0);
 
-      const retry = touchPage.getByRole('button', { name: 'try again', exact: true });
+      const retry = touchPage.getByRole('button', { name: 'Try again', exact: true });
       await expect(retry).toBeVisible();
       const box = await retry.boundingBox();
       expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
@@ -399,7 +399,7 @@ test.describe('W20: clear question loading, empty, and retry states', () => {
       await retry.tap();
 
       const empty = touchPage.getByTestId('questions-not-found');
-      await expect(empty).toContainText('questions for this lesson are coming soon.');
+      await expect(empty).toContainText('Questions for this lesson are coming soon.');
       await expect(empty).toBeFocused();
       await expect(empty.getByRole('link', { name: 'back to the course library' })).toHaveAttribute('href', '/learn');
       await expect(touchPage.getByText('sample private server detail')).toHaveCount(0);
@@ -414,7 +414,7 @@ test.describe('W20: clear question loading, empty, and retry states', () => {
     const seen = await mockProject(page);
     await openFixture(page, { signedIn: true, search: '?concept=bad%20slug' });
     await expect(page.getByTestId('questions-not-found'))
-      .toContainText('questions for this lesson are coming soon.');
+      .toContainText('Questions for this lesson are coming soon.');
     expect(seen.filter(request => request.path.startsWith('/rest/v1/'))).toEqual([]);
   });
 
@@ -467,7 +467,7 @@ test.describe('Task 172: the real flag form on the real questions page', () => {
 
     await send('first question');
     await page.getByLabel('sample circle').check();
-    await page.getByRole('button', { name: 'check', exact: true }).click();
+    await page.getByRole('button', { name: 'Check', exact: true }).click();
     await page.getByRole('button', { name: 'next question' }).click();
     await expect(page.getByText('question 2 of 2')).toBeVisible();
     await send('second question');
@@ -481,7 +481,7 @@ test.describe('Task 172: the real flag form on the real questions page', () => {
       : route.fallback());
     await page.getByLabel('sample red').check();
     await page.getByLabel('sample blue').check();
-    await page.getByRole('button', { name: 'check', exact: true }).click();
+    await page.getByRole('button', { name: 'Check', exact: true }).click();
     await page.getByRole('button', { name: 'next question' }).click();
     await expect(page.getByTestId('flag-probe')).toHaveText('none');
     await send('after the set');

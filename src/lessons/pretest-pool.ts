@@ -19,5 +19,5 @@ export function realPretestItems(_unit: MapUnit): PretestItem[] {
 export function pretestNote(unit: MapUnit): { available: boolean; text: string } {
   const topics: PretestTopic[] = unit.topics.map((topic) => ({ id: topic.id, title: topic.title, href: '' }));
   const { available } = availability(topics, realPretestItems(unit));
-  return { available, text: available ? 'pre-test ready' : 'Pre-test: not enough questions for this unit yet.' };
+  return { available, text: available ? 'Pre-test ready' : 'Pre-test: not enough questions for this unit yet.' };
 }

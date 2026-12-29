@@ -45,8 +45,8 @@ export function checkSyringe(v: number, targetV: number, checked: boolean): Syri
 
 /** Hint under a wrong reading. */
 export function syringeHint(result: SyringeResult): string {
-  if (result === 'more') return 'that is more than the dose. check how many units are in each mL.';
-  if (result === 'less') return 'that is less than the dose. check how many units are in each mL.';
+  if (result === 'more') return 'That is more than the dose. Check how many units are in each mL.';
+  if (result === 'less') return 'That is less than the dose. Check how many units are in each mL.';
   return '';
 }
 

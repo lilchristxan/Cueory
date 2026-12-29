@@ -32,7 +32,7 @@ describe('continue bar display decisions', () => {
     expect(view).toMatchObject({
       href: '/learn/study-skills/cards',
       title: 'cards',
-      accessibleLabel: 'continue cards, question 2 of 4',
+      accessibleLabel: 'Continue cards, question 2 of 4',
       current: 2,
       total: 4,
       expiresAt: NOW - 1000 + RESUME_TTL_MS,
@@ -67,7 +67,7 @@ describe('continue bar display decisions', () => {
   });
 
   it('keeps results labeling truthful instead of calling results a question', () => {
-    expect(continueBarView(snapshot({ phase: 'results' }), today())?.accessibleLabel).toBe('continue cards, results');
+    expect(continueBarView(snapshot({ phase: 'results' }), today())?.accessibleLabel).toBe('Continue cards, results');
   });
 
   it('stays hidden when storage is blocked', () => {

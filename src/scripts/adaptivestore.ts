@@ -69,7 +69,7 @@ export const MAX_PRETEST_ROWS = 300;
 
 /** Ids are lowercase words, digits and hyphens, like every other id the site stores. */
 const ID = /^[a-z0-9-]{1,64}$/;
-/** The most events kept in all, and the most kept for one item: the newest win. */
+/** The most events kept in all, and the most kept for one item: what was practised most recently wins. */
 export const MAX_EVENTS = 2000;
 export const MAX_PER_ITEM = 12;
 const EARLIEST_AT = Date.UTC(2020, 0, 1);
@@ -134,7 +134,8 @@ const itemKey = (event: AdaptiveEvent) => [event.course, event.lesson, event.con
  * Oldest first. Per item it keeps at most MAX_PER_ITEM events without rewriting the item's history: the first attempt
  * ever (the independent evidence the mastery model reads) and the latest one (where the student stands now) always stay,
  * and of the other attempts it keeps the first one on each study day, newest days first (a same-day retry adds no spacing, a later day's first try is a review).
- * So trimming never turns a first wrong answer into a first-try success. Overall it keeps the newest MAX_EVENTS.
+ * So trimming never turns a first wrong answer into a first-try success. Over MAX_EVENTS in all, it drops whole item histories,
+ * the one practised longest ago first: cutting single events would lose first attempts and keep their later retries.
  */
 export function capEvents(events: readonly AdaptiveEvent[]): AdaptiveEvent[] {
   const sorted = [...events].sort((a, b) => a.at - b.at);
@@ -170,7 +171,23 @@ export function capEvents(events: readonly AdaptiveEvent[]): AdaptiveEvent[] {
     chosen.forEach((event) => keep.add(event));
   }
   const kept = sorted.filter((event) => keep.has(event));
-  return kept.slice(-MAX_EVENTS);
+  if (kept.length <= MAX_EVENTS) return kept;
+
+  // One entry per item, in the order of its latest answer: each is moved to the end as a later event turns up.
+  const sizes = new Map<string, number>();
+  for (const event of kept) {
+    const key = itemKey(event);
+    const count = (sizes.get(key) ?? 0) + 1;
+    sizes.delete(key);
+    sizes.set(key, count);
+  }
+  let excess = kept.length - MAX_EVENTS;
+  for (const [key, count] of sizes) {
+    if (excess <= 0) break;
+    sizes.delete(key);
+    excess -= count;
+  }
+  return kept.filter((event) => sizes.has(itemKey(event)));
 }
 
 /** The record from its stored text. Anything missing, unknown or invalid is dropped, never guessed. */

@@ -24,11 +24,9 @@ type Allowance = {
 export const consoleAllowances: readonly Allowance[] = [
   { route: CONSOLE_MISSING_ROUTE, kind: 'http', resourcePath: CONSOLE_MISSING_ROUTE, diagnostic: /^HTTP 404 GET$/, owner: 'W15', reason: 'The intentionally absent document exercises the real 404 response.' },
   { route: CONSOLE_MISSING_ROUTE, kind: 'console', resourcePath: CONSOLE_MISSING_ROUTE, diagnostic: /^Failed to load resource: the server responded with a status of 404(?:\s*\([^)]*\))?\.?$/i, owner: 'W15', reason: 'Some engines report the expected missing-document HTTP 404 as a resource-load console error.' },
-  { route: '/profile', kind: 'requestfailed', resourcePath: '/brand/v1/icon-192.png', diagnostic: /^NS_BINDING_ABORTED$/, owner: '#1523', reason: 'Signed-out /profile redirects to /signin before Firefox finishes fetching head icons.' },
-  { route: '/profile', kind: 'requestfailed', resourcePath: '/brand/v1/icon-32.png', diagnostic: /^NS_BINDING_ABORTED$/, owner: '#1523', reason: 'Signed-out /profile redirects to /signin before Firefox finishes fetching head icons.' },
 ];
 
-export function allowedConsoleFinding(route: string, finding: ConsoleFinding, origin: string): boolean {
+export function allowedConsoleFinding(route: string, finding: ConsoleFinding, origin: string, profileRedirectCompleted = false): boolean {
   let resource: URL;
   try {
     resource = new URL(finding.url);
@@ -38,6 +36,10 @@ export function allowedConsoleFinding(route: string, finding: ConsoleFinding, or
     return false;
   }
   if (resource.origin !== origin || resource.search || resource.hash) return false;
+  // /profile has completed its signed-out redirect before the sweep checks findings. WebKit and Chromium
+  // report the old document's intentionally canceled first-party loads with different exact diagnostics.
+  if (profileRedirectCompleted && route === '/profile' && finding.kind === 'requestfailed' &&
+      /^(?:net::ERR_ABORTED|Load request cancelled)$/.test(finding.message)) return true;
   return consoleAllowances.some((allowance) =>
     allowance.route === route &&
     allowance.kind === finding.kind &&

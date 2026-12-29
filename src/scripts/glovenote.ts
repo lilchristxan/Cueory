@@ -10,6 +10,7 @@ import {
   type Visit,
 } from '../islands/stickynote';
 import { isTextEntry } from './promo';
+import { opensOverlay } from './breaklink';
 
 interface Glove {
   file: string;
@@ -123,6 +124,8 @@ export function startGloveNote(region: HTMLElement): void {
     const b = busy();
     if (open || document.hidden || Date.now() - lastInteraction < 3_000 || Object.values(b).some(Boolean)) return;
 
+    // Where focus was before the note appeared (the note never takes it): the drum hands it back there when it closes.
+    const focusBefore = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
     const note = document.createElement('div');
     note.className = 'glove-note';
     note.dataset.gloveNote = '';
@@ -145,6 +148,14 @@ export function startGloveNote(region: HTMLElement): void {
     hidden.className = 'sr-only';
     hidden.textContent = 'break idea';
     link.append(image, document.createTextNode(' '), hidden);
+    // A plain click opens the drum over this page instead of leaving it; every other way of following the link, and
+    // a browser without JavaScript, still goes to /breaks. The drum's code loads only now.
+    link.addEventListener('click', (event) => {
+      if (!opensOverlay(event, location.pathname, typeof HTMLDialogElement !== 'undefined')) return;
+      event.preventDefault();
+      close();
+      import('./breakoverlay').then((module) => module.openBreakOverlay(focusBefore), () => { location.assign('/breaks'); });
+    });
     const closeButton = document.createElement('button');
     closeButton.type = 'button';
     closeButton.className = 'corner-button glove-note-close';

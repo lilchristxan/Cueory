@@ -1,0 +1,1 @@
+status: Proposal only, no code: inventory of every question surface and study mode, a one-question-shell architecture with a small-PR migration order, and one versioned "Cueory study set" format (JSON plus CSV) with conversion rules, round-trip guarantees and a phased plan; six decisions for Christian.

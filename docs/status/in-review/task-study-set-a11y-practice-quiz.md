@@ -1,0 +1,1 @@
+status: Import, export and print accessibility on `/practice-quiz`: Escape and Tab keep working in every dialog after a click on a blank part of it, file problems are tied to Choose file, a file with only a header row now says it has no questions, and the number of questions found is announced.

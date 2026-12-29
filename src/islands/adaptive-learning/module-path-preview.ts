@@ -63,7 +63,7 @@ const pool = (module: SampleModule, role: SampleRole): SampleItem[] => module.it
 /** Plain words for the engine's reasons, so a student knows why something came up. */
 const REASON_WORDS: Record<string, string> = {
   'you missed this recently': 'You missed something like this recently, so it comes back.',
-  'not practised yet': 'You have not practised this yet.',
+  'not practised yet': 'You have not practiced this yet.',
   'one more to lock it in': 'One more of these will lock it in.',
   'next level up': 'You are ready for the next level up.',
   'due for review': 'This one is due for a review.',

@@ -70,7 +70,7 @@ for (const size of [
       }
       // Unapproved break ideas are never linked.
       await expect(page.locator('main a[href="/breaks"]')).toHaveCount(0);
-      await expect(page.getByRole('complementary', { name: 'continue studying' })).toHaveCount(0);
+      await expect(page.getByRole('complementary', { name: 'Continue studying' })).toHaveCount(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     });
 
@@ -249,7 +249,7 @@ test('a valid on-device study snapshot shows a resume strip linking to the saved
     } catch { /* No storage means no resume strip. */ }
   });
   await page.goto('/');
-  const strip = page.getByRole('complementary', { name: 'continue studying' });
+  const strip = page.getByRole('complementary', { name: 'Continue studying' });
   await expect(strip).toBeVisible();
   const link = strip.getByRole('link', { name: 'continue cards, question 2 of 3' });
   await expect(link).toHaveAttribute('href', '/learn/study-skills/cards');

@@ -1,0 +1,1 @@
+status: proposal only, awaiting Christian: bind update_display_name, submit_flag and submit_flag_with_context to the account the page shows (expected_user_id), replacing #796; nothing has been applied to any database (#1587).

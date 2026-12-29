@@ -1,0 +1,1 @@
+status: queue item 2 (/play build-vs-design parity): set --play-body-size (17 px), square aspect-ratio tiles, reduced-motion play button rule, and unlayered stats bar spacing (32 px) and heading size (22 px) to beat Tailwind utilities (#1507, #1514).

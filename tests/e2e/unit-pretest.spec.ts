@@ -144,18 +144,18 @@ const shot = async (page: Page, name: string, project: string) => {
 test.describe('unit pre-test as built (accounts off)', () => {
   test('the unit page has one pre-test button that opens a plain study screen', async ({ page }, info) => {
     await page.goto('/learn/medsurg/m01');
-    const button = page.getByRole('link', { name: 'take the pre-test' });
+    const button = page.getByRole('link', { name: 'Take the pre-test' });
     await expect(button).toBeVisible();
     expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await shot(page, '1-unit-page-button', info.project.name);
     await noSidewaysScroll(page);
     await button.click();
     await expect(page).toHaveURL(/\/learn\/pretest\/m01$/);
-    await expect(page.getByRole('heading', { level: 1, name: 'pre-test', exact: true })).toBeVisible();
-    await expect(page.getByTestId('pretest-closed')).toContainText('real questions open soon.');
+    await expect(page.getByRole('heading', { level: 1, name: 'Pre-test', exact: true })).toBeVisible();
+    await expect(page.getByTestId('pretest-closed')).toContainText('Real questions open soon.');
     await expect(page.getByRole('navigation', { name: /main/i })).toHaveCount(0);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
-    await page.getByRole('link', { name: 'back to the unit' }).first().click();
+    await page.getByRole('link', { name: 'Back to the unit' }).first().click();
     await expect(page).toHaveURL(/\/learn\/medsurg\/m01$/);
     await axe(page);
   });
@@ -176,7 +176,7 @@ test.describe('unit pre-test with a fake project', () => {
 
     // Lesson 1 (2 questions) and lesson 2 (3 questions, 2 drawn); lesson 3 has one question, so it is not asked.
     await expect(page.getByTestId('pretest-intro')).toContainText('4 questions from 2 lessons');
-    await expect(page.getByText('question 1 of 4')).toBeVisible();
+    await expect(page.getByText('Question 1 of 4')).toBeVisible();
     await shot(page, '2-question', info.project.name);
     await axe(page);
     await noSidewaysScroll(page);
@@ -188,17 +188,17 @@ test.describe('unit pre-test with a fake project', () => {
     expect(seen.some(request => /item_answers|rationale|is_correct/.test(request.path + request.query.toString()))).toBe(false);
 
     // Question 1: tap the right choice. Question 2: keyboard (digit shortcut, then Enter on check). Question 3: right. Question 4: wrong.
-    const check = page.getByRole('button', { name: 'check', exact: true });
-    const next = page.getByRole('button', { name: 'next question' });
+    const check = page.getByRole('button', { name: 'Check', exact: true });
+    const next = page.getByRole('button', { name: 'Next question' });
     await page.getByLabel(/first choice/).check();
     await check.click();
-    await expect(page.getByText('right.', { exact: true }).first()).toBeVisible();
+    await expect(page.getByText('Right.', { exact: true }).first()).toBeVisible();
     await next.click();
     await page.keyboard.press('1');
     await expect(page.getByLabel(/first choice/)).toBeChecked();
     await check.focus();
     await page.keyboard.press('Enter');
-    await expect(page.getByText('right.', { exact: true }).first()).toBeVisible();
+    await expect(page.getByText('Right.', { exact: true }).first()).toBeVisible();
     await next.click();
     await page.getByLabel(/first choice/).check();
     await check.click();
@@ -206,7 +206,7 @@ test.describe('unit pre-test with a fake project', () => {
     await page.getByLabel(/second choice/).check();
     await check.click();
     // Wrong is said in words too, never by colour alone.
-    await expect(page.getByText('not quite.', { exact: true }).first()).toBeVisible();
+    await expect(page.getByText('Not quite.', { exact: true }).first()).toBeVisible();
     await next.click();
 
     const checks = seen.filter(request => request.path === '/rest/v1/rpc/check_answer');
@@ -215,14 +215,14 @@ test.describe('unit pre-test with a fake project', () => {
 
     const results = page.getByTestId('pretest-results');
     await expect(results).toBeVisible();
-    await expect(results.getByRole('heading', { name: 'your pre-test result' })).toBeFocused();
+    await expect(results.getByRole('heading', { name: 'Your pre-test result' })).toBeFocused();
     await expect(page.getByTestId('pretest-skip')).toContainText('sample lesson one (fixture)');
     await expect(page.getByTestId('pretest-skip')).toContainText('2 of 2 right');
     await expect(page.getByTestId('pretest-start')).toContainText('sample lesson two (fixture)');
     await expect(page.getByTestId('pretest-start')).toContainText('1 of 2 right');
     await expect(page.getByTestId('pretest-start')).toContainText('sample lesson three (fixture)');
-    await expect(page.getByTestId('pretest-start')).toContainText('not tested');
-    await expect(page.getByTestId('pretest-saved')).toContainText('saved on this device');
+    await expect(page.getByTestId('pretest-start')).toContainText('Not tested');
+    await expect(page.getByTestId('pretest-saved')).toContainText('Saved on this device');
     await shot(page, '3-results', info.project.name);
     await axe(page);
     await noSidewaysScroll(page);
@@ -238,12 +238,12 @@ test.describe('unit pre-test with a fake project', () => {
     // The unit page then marks what can be skipped (still a link) and where to start.
     await page.goto('/learn/medsurg/m01');
     const first = page.locator('[data-lesson-id="m01-l01"]');
-    await expect(first.getByText('skip — mastered in pre-test')).toBeVisible();
+    await expect(first.getByText('Skip: mastered in the pre-test')).toBeVisible();
     // Skipping changes nothing about the lesson itself: an open lesson keeps its link.
     expect(await first.locator('a[href]').count()).toBe(await first.locator('a[href]:visible').count());
-    await expect(page.locator('[data-lesson-id="m01-l02"]').getByText('start here', { exact: true })).toBeVisible();
+    await expect(page.locator('[data-lesson-id="m01-l02"]').getByText('Start here', { exact: true })).toBeVisible();
     await expect(page.locator('[data-lesson-id="m01-l03"] [data-pretest-badge]')).toBeHidden();
-    await expect(page.getByRole('link', { name: 'retake the pre-test' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Retake the pre-test' })).toBeVisible();
     await expect(page.locator('[data-pretest-summary]')).toContainText('1 lesson you can skip');
     await shot(page, '4-unit-page-after', info.project.name);
     await axe(page);
@@ -254,8 +254,8 @@ test.describe('unit pre-test with a fake project', () => {
   test('retake draws a fresh set and replaces the saved result', async ({ page }) => {
     await mockProject(page);
     await openFixture(page, { signedIn: true });
-    const check = page.getByRole('button', { name: 'check', exact: true });
-    const next = page.getByRole('button', { name: 'next question' });
+    const check = page.getByRole('button', { name: 'Check', exact: true });
+    const next = page.getByRole('button', { name: 'Next question' });
     for (let i = 0; i < 4; i++) {
       await page.getByLabel(/second choice/).check();
       await check.click();
@@ -263,8 +263,8 @@ test.describe('unit pre-test with a fake project', () => {
     }
     await expect(page.getByTestId('pretest-skip-none')).toBeVisible();
     await expect(page.getByTestId('pretest-start')).toContainText('0 of 2 right');
-    await page.getByRole('button', { name: 'retake' }).click();
-    await expect(page.getByText('question 1 of 4')).toBeVisible();
+    await page.getByRole('button', { name: 'Retake' }).click();
+    await expect(page.getByText('Question 1 of 4')).toBeVisible();
     for (let i = 0; i < 4; i++) {
       await page.getByLabel(/first choice/).check();
       await check.click();
@@ -281,7 +281,7 @@ test.describe('unit pre-test with a fake project', () => {
     await openFixture(page, { signedIn: false });
     const status = page.getByTestId('pretest-signed-out');
     await expect(status).toBeVisible();
-    await expect(status.getByRole('link', { name: 'sign in' })).toHaveAttribute('href', /^\/signin\?next=/);
+    await expect(status.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', /^\/signin\?next=/);
     expect(seen.filter(request => request.path.startsWith('/rest/v1/') && request.path !== '/rest/v1/rpc/log_study_events')).toEqual([]);
     await axe(page);
   });
@@ -290,8 +290,8 @@ test.describe('unit pre-test with a fake project', () => {
     await mockProject(page, { 'm01-l01': 1 });
     await openFixture(page, { signedIn: true });
     const empty = page.getByTestId('pretest-empty');
-    await expect(empty).toContainText('not enough published questions');
-    await expect(empty.getByRole('link', { name: 'back to the unit' })).toHaveAttribute('href', '/learn/medsurg/m01');
+    await expect(empty).toContainText('There are not enough published questions');
+    await expect(empty.getByRole('link', { name: 'Back to the unit' })).toHaveAttribute('href', '/learn/medsurg/m01');
     await axe(page);
   });
 });

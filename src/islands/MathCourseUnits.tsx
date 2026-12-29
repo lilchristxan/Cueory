@@ -7,7 +7,7 @@
 import { useMemo } from 'react';
 import type { CourseUnit } from '../math/course-units';
 import { courseMastery, MASTERY_LEVELS, MASTERY_MEANS, MASTERY_NAMES, type MasteryLevel } from '../math/mastery';
-import { skillStatus } from '../math/pretest';
+import { moduleScore } from '../math/pretest';
 import '../styles/math-pretest.css';
 import { SkipIcon } from './PretestIcons';
 import { useAdaptiveRecord } from './mathprogress';
@@ -63,11 +63,14 @@ export default function MathCourseUnits({ units }: { units: CourseUnit[] }) {
         <ol className="mc-units" data-testid="math-modules">
           {units.map((unit, index) => {
             const mastery = course.units[index]!;
+            // "Can skip" is the pre-test's recommendation for a whole module (18 of 20 right), kept apart from the mastery levels below: it never changes them.
+            const canSkip = moduleScore(record, unit.lesson).passed;
             return (
               <li key={unit.id} id={`unit-${unit.id}`} className="mc-unit" data-module={unit.id}>
                 <div className="mc-unit-head">
                   <span className="mc-num">{unit.number}</span>
                   <h3 className="mc-unit-name"><a href={unit.href}>{unit.name}</a></h3>
+                  {canSkip && <span className="mc-skip-tag" data-testid="can-skip"><SkipIcon />Can skip</span>}
                 </div>
                 <p className="mc-unit-blurb">{unit.blurb}</p>
                 <p className="mc-unit-meta">{unit.lessons} lessons · {mastery.proficient} of {unit.skills.length} skills proficient</p>
@@ -75,14 +78,11 @@ export default function MathCourseUnits({ units }: { units: CourseUnit[] }) {
                   <ul className="mc-skill-row" aria-label={`Skills in ${unit.name}`}>
                     {unit.skills.map((skill, s) => {
                       const level = mastery.levels[s]!;
-                      // "Can skip" is the pre-test's recommendation, kept apart from the mastery level above: it never changes it.
-                      const canSkip = skillStatus(record, unit.lesson, skill.activity) === 'known';
                       return (
                         <li key={skill.activity}>
-                          <a className="mc-skill-sq" href={skill.href} data-skill={skill.activity} data-level={level} aria-label={`${skill.label}, ${MASTERY_NAMES[level]}${canSkip ? ', can skip' : ''}`}>
+                          <a className="mc-skill-sq" href={skill.href} data-skill={skill.activity} data-level={level} aria-label={`${skill.label}, ${MASTERY_NAMES[level]}`}>
                             <LevelSquare level={level} />
                             <span>{skill.label}</span>
-                            {canSkip && <span className="mc-skip-tag" data-testid="can-skip"><SkipIcon />Can skip</span>}
                           </a>
                         </li>
                       );

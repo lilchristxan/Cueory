@@ -78,11 +78,11 @@ export const PAGE_SIZE = 500;
 export const MAX_ROWS = 50_000;
 
 export const MESSAGES = {
-  load: "your saved reviews couldn't be loaded, so this review will stay on this device.",
-  connection: "this review wasn't saved to your account yet, so check your connection and try again.",
-  signedOut: "you're signed out, so sign in again to save this review to your account.",
-  unavailable: "this question can't be saved to your account right now, so this review stays on this device.",
-  deviceDate: "your device's date looks wrong, so this review wasn't saved to your account.",
+  load: "Your saved reviews couldn't be loaded, so this review will stay on this device.",
+  connection: "This review wasn't saved to your account yet, so check your connection and try again.",
+  signedOut: "You're signed out, so sign in again to save this review to your account.",
+  unavailable: "This question can't be saved to your account right now, so this review stays on this device.",
+  deviceDate: "Your device's date looks wrong, so this review wasn't saved to your account.",
 } as const;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -216,7 +216,7 @@ class WriteError extends Error {
 
 /** The browser's session no longer belongs to the sync's owner. */
 class OwnerChanged extends Error {
-  constructor() { super('the signed-in account changed'); }
+  constructor() { super('The signed-in account changed'); }
 }
 
 /**

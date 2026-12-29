@@ -54,18 +54,18 @@ test('matching resumes only two confirmed pairs with progress and keyboard navig
   await page.getByRole('region', { name: 'Terms' }).getByRole('button', { name: /^Placeholder card 3, front\./ }).click();
   expect(Object.keys((await saved(page)).answers)).toHaveLength(2);
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'pick up where you left off?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Pick up where you left off?' })).toBeVisible();
   await axeClean(page);
   await page.getByRole('button', { name: 'continue question 3' }).click();
   await expect(page.getByText('Matched 2 of 3 · Misses: 0')).toBeVisible();
-  await expect(page.getByRole('progressbar', { name: 'matching progress' })).toHaveAttribute('aria-valuenow', '2');
+  await expect(page.getByRole('progressbar', { name: 'Matching progress' })).toHaveAttribute('aria-valuenow', '2');
   await expect(page.getByRole('region', { name: 'Terms' }).getByRole('button', { name: /^Placeholder card 1, front\./ })).toHaveAttribute('aria-disabled', 'true');
   await expect(page.getByRole('region', { name: 'Meanings' }).getByRole('button', { name: /^Placeholder card 2, back\./ })).toHaveAttribute('aria-disabled', 'true');
   await matchPair(page, 3);
   await expect(page.getByText('All 3 matched.')).toBeVisible();
   await expect.poll(async () => (await saved(page))?.phase).toBe('results');
   await page.reload();
-  await page.getByRole('button', { name: 'continue with results' }).click();
+  await page.getByRole('button', { name: 'Continue with results' }).click();
   await expect(page.getByText('All 3 matched.')).toBeVisible();
   await page.getByRole('button', { name: 'Play again' }).click();
   await expect(page.getByText('Matched 0 of 3 · Misses: 0')).toBeVisible();
@@ -81,7 +81,7 @@ test('matching start over discards saved selections instead of restoring them', 
   await expect(page.getByText('Matched 0 of 3 · Misses: 0')).toBeVisible();
   expect(await saved(page)).toBeNull();
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'pick up where you left off?' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Pick up where you left off?' })).toHaveCount(0);
 });
 
 test('organizer restores only locked placements after check, not unchecked moves', async ({ page }) => {
@@ -105,23 +105,23 @@ test('organizer restores only locked placements after check, not unchecked moves
   expect(Object.keys((await saved(page)).answers)).toHaveLength(3);
 
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'pick up where you left off?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Pick up where you left off?' })).toBeVisible();
   await axeClean(page);
   await page.getByRole('button', { name: 'continue question 4' }).click();
-  await expect(page.getByRole('progressbar', { name: 'organizer progress' })).toHaveAttribute('aria-valuenow', '3');
+  await expect(page.getByRole('progressbar', { name: 'Organizer progress' })).toHaveAttribute('aria-valuenow', '3');
   await expect(page.getByTestId('organizer').getByRole('list', { name: 'fruit' }).getByRole('button', { name: /^apple/ })).toHaveAttribute('aria-disabled', 'true');
   await expect(page.getByTestId('organizer').getByRole('list', { name: 'tray' }).getByRole('button', { name: /^plum/ })).toBeVisible();
   for (const [name, key] of [['pear', '1'], ['plum', '1'], ['spinach', '2'], ['onion', '2'], ['oats', '3']] as const) {
     await place(page, name, key);
   }
   await page.getByTestId('organizer').getByRole('button', { name: 'check' }).click();
-  await expect(page.getByTestId('organizer-result')).toContainText('all 8 sorted in 2 tries.');
+  await expect(page.getByTestId('organizer-result')).toContainText('All 8 sorted in 2 tries.');
   await expect.poll(async () => (await saved(page))?.phase).toBe('results');
   await page.reload();
-  await page.getByRole('button', { name: 'continue with results' }).click();
-  await expect(page.getByTestId('organizer-result')).toContainText('all 8 sorted in 2 tries.');
-  await page.getByRole('button', { name: 'sort again' }).click();
-  await expect(page.getByRole('progressbar', { name: 'organizer progress' })).toHaveAttribute('aria-valuenow', '0');
+  await page.getByRole('button', { name: 'Continue with results' }).click();
+  await expect(page.getByTestId('organizer-result')).toContainText('All 8 sorted in 2 tries.');
+  await page.getByRole('button', { name: 'Sort again' }).click();
+  await expect(page.getByRole('progressbar', { name: 'Organizer progress' })).toHaveAttribute('aria-valuenow', '0');
   expect(await saved(page)).toBeNull();
 });
 
@@ -132,7 +132,7 @@ test('organizer start over clears the saved checked placements', async ({ page }
   await expect.poll(async () => (await saved(page))?.itemIndex).toBe(1);
   await page.reload();
   await page.getByRole('button', { name: 'start over' }).click();
-  await expect(page.getByRole('progressbar', { name: 'organizer progress' })).toHaveAttribute('aria-valuenow', '0');
+  await expect(page.getByRole('progressbar', { name: 'Organizer progress' })).toHaveAttribute('aria-valuenow', '0');
   await expect(page.getByTestId('organizer').getByRole('list', { name: 'tray' }).getByRole('button')).toHaveCount(8);
   expect(await saved(page)).toBeNull();
 });
@@ -147,10 +147,10 @@ test('both boards work without browser storage and show no resume prompt', async
   await page.goto(MATCHING);
   await matchPair(page, 1);
   await expect(page.getByText('Matched 1 of 3 · Misses: 0')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'pick up where you left off?' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Pick up where you left off?' })).toHaveCount(0);
   await page.goto(ORGANIZER);
   await place(page, 'apple', '1');
   await page.getByTestId('organizer').getByRole('button', { name: 'check' }).click();
-  await expect(page.getByRole('progressbar', { name: 'organizer progress' })).toHaveAttribute('aria-valuenow', '1');
-  await expect(page.getByRole('heading', { name: 'pick up where you left off?' })).toHaveCount(0);
+  await expect(page.getByRole('progressbar', { name: 'Organizer progress' })).toHaveAttribute('aria-valuenow', '1');
+  await expect(page.getByRole('heading', { name: 'Pick up where you left off?' })).toHaveCount(0);
 });

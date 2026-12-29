@@ -16,7 +16,7 @@ const routes = [
 describe('content disclosure label (Task 520)', () => {
   it('warns truthfully about uncited samples and placeholders', () => {
     expect(site.contentNotice).toBe(
-      'some lessons are samples or placeholders. content may not have citations or licensed-nurse review',
+      'Some lessons are samples or placeholders. Content may not have citations or licensed-nurse review.',
     );
     const lesson = JSON.parse(readFileSync(new URL('../../content/lessons/study-skills-01.json', import.meta.url), 'utf8'));
     const deck = JSON.parse(readFileSync(new URL('../../content/cards/study-skills-01.json', import.meta.url), 'utf8'));

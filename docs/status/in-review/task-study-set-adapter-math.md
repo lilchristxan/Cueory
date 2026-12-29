@@ -1,0 +1,1 @@
+status: Math practice and study sets (plan P4f): `src/study-set/adapters/math.ts` turns the sample math problems into study-set items and back unchanged. Answers go only in a sample's `solution`; an item that is not a sample carries no solution and no worked lines. No screen uses it yet.
