@@ -1,0 +1,1 @@
+status: queue item 2 (/profile design parity): keep .profile-stats-grid at 2 columns until 58rem and switch directly to 4 columns so tablet widths never render an asymmetric 3+1 orphan card (#1507, #1514).
