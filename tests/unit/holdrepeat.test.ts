@@ -46,6 +46,24 @@ describe('press and hold on an anatomy arrow', () => {
     hold.stop();
   });
 
+  it('suppresses only the trailing pointer click after a repeated hold, not keyboard activation', () => {
+    const hold = createHoldRepeat(timers);
+    expect(hold.acceptsClick(0)).toBe(true);
+    expect(hold.acceptsClick(1)).toBe(true);
+    hold.start(() => {});
+    vi.advanceTimersByTime(HOLD_DELAY_MS + HOLD_EVERY_MS);
+    hold.stop();
+    expect(hold.held()).toBe(true);
+    expect(hold.acceptsClick(1)).toBe(false);
+    expect(hold.acceptsClick(2)).toBe(false);
+    expect(hold.acceptsClick(0)).toBe(true);
+    expect(hold.acceptsClick(0)).toBe(true);
+    expect(hold.held()).toBe(true);
+    hold.start(() => {});
+    hold.stop();
+    expect(hold.acceptsClick(1)).toBe(true);
+  });
+
   it('a second press replaces the first: only one loop ever runs', () => {
     const first = vi.fn();
     const second = vi.fn();
