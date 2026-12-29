@@ -465,6 +465,30 @@ describe('the store', () => {
     expect(seen).toEqual([false, true, false]);
   });
 
+  it('sends nothing that was already waiting once another account signs in', async () => {
+    const tick = async () => { for (let n = 0; n < 20; n++) await new Promise((resolve) => setTimeout(resolve, 0)); };
+    for (const write of [
+      (store: ReturnType<typeof storeFor>) => store.savePage(page({ title: 'Newer' })),
+      (store: ReturnType<typeof storeFor>) => store.deletePages([id(2)]),
+    ]) {
+      let release!: () => void;
+      const slow = new Promise<void>((resolve) => { release = resolve; });
+      const fake = fakeClient({ tables: { notebooks: [], pages: [] }, rpc: async () => { await slow; return { data: null, error: null }; } });
+      const store = createNotebookStore({ getClient: async () => fake.client, retry: { delaysMs: [], slowMs: 60_000, setTimer: () => 0 } });
+      await store.loadPages();
+      const first = store.savePage(page());
+      const second = write(store).catch((caught: unknown) => caught);
+      await tick();
+      fake.signIn('00000000-0000-4000-8000-000000000043');
+      release();
+      await first;
+      expect(await second).toBeInstanceOf(NotebookSaveError);
+      expect(fake.calls.map((call) => call.fn)).toEqual(['save_page']);
+      // The delete is still waiting, so leaving the page still warns.
+      expect(store.hasPending()).toBe(write.toString().includes('deletePages'));
+    }
+  });
+
   it('keeps a failed delete waiting and tries it again until the account no longer holds the page', async () => {
     const replies: Reply[] = [{ data: null, error: { message: 'Failed to fetch' } }, { data: null, error: null }];
     const timers: Array<() => void> = [];

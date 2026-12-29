@@ -315,6 +315,19 @@ export function createNotebookStore({ getClient, origin = () => window.location.
     return who;
   }
 
+  /**
+   * A write may wait behind another one, and the tab's sign-in can change meanwhile (another tab switched accounts). Asked
+   * again right before each request goes out, so what one student asked for is never sent as someone else.
+   */
+  async function stillSignedIn(userId: string): Promise<void> {
+    const now = await writer();
+    if (!now) throw new NotebookSaveError('signedOut');
+    if (now.userId !== userId) {
+      setProblems({ accountChanged: true });
+      throw new NotebookSaveError('accountChanged');
+    }
+  }
+
   /** The client and the signed-in student, or null when nobody is signed in (or accounts are off). */
   async function signedIn(): Promise<{ client: NotebookClient; userId: string } | null> {
     let client: NotebookClient | null;
@@ -416,6 +429,7 @@ export function createNotebookStore({ getClient, origin = () => window.location.
     const wanted = [...pendingDeletes];
     for (let start = 0; start < wanted.length; start += 100) {
       const chunk = wanted.slice(start, start + 100);
+      await stillSignedIn(who.userId);
       let reply: Reply;
       try {
         reply = await who.client.from('pages').delete().in('id', chunk);
@@ -435,6 +449,7 @@ export function createNotebookStore({ getClient, origin = () => window.location.
   async function sendClips(who: { client: NotebookClient; userId: string }, key: string): Promise<void> {
     const clips = waitingClips.get(key);
     while (clips?.length) {
+      await stillSignedIn(who.userId);
       await call(who.client, 'save_clip', clips[0]!);
       clips.shift();
     }
@@ -502,6 +517,7 @@ export function createNotebookStore({ getClient, origin = () => window.location.
       return queue(key, async () => {
         if (deleted.has(key)) return;
         if (conflicts.get(key) !== before) throw new NotebookSaveError('conflict');
+        await stillSignedIn(who.userId);
         try {
           const lost = unanswered.get(key);
           if (lost && lost.body !== body) {
