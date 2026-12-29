@@ -82,3 +82,44 @@ for (const colorScheme of ['light', 'dark'] as const) {
     }
   });
 }
+
+/** The study screen's bar adds "Edit set" beside the shortcuts button, which pushes it in under the centred logo. */
+const STUDY_WIDTHS = [320, 360, 390, 430, 768] as const;
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test.describe(`flashcards study bar (${colorScheme})`, () => {
+    test.use({ colorScheme });
+
+    test('the logo, the back arrow and the buttons each have their own box', async ({ page }) => {
+      for (const width of STUDY_WIDTHS) {
+        await page.setViewportSize({ width, height: 840 });
+        await openTool(page, TOOLS[0]);
+        await page.locator('[data-card-id] [data-control="front"]').first().fill('Sample term');
+        await page.locator('[data-card-id] [data-control="back"]').first().fill('Sample definition');
+        await page.getByRole('button', { name: 'Study', exact: true }).first().click();
+        await expect(page.getByRole('button', { name: 'Edit set' })).toBeVisible();
+
+        const boxes = await page.locator('.fc-bar').evaluate((bar) =>
+          [...bar.querySelectorAll('a, button')]
+            .map((el) => ({ name: el.getAttribute('aria-label') ?? el.textContent!.trim(), box: el.getBoundingClientRect() }))
+            .filter(({ box }) => box.width > 0)
+            .map(({ name, box }) => ({ name, left: box.left, right: box.right, top: box.top, bottom: box.bottom })),
+        );
+        expect(boxes.map((b) => b.name), `${width}px`).toEqual(expect.arrayContaining(['cueory home', 'Keyboard shortcuts', 'Edit set']));
+
+        const overlapping = boxes.flatMap((a, i) =>
+          boxes.slice(i + 1)
+            .filter((b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)
+            .map((b) => `${a.name} / ${b.name}`),
+        );
+        expect(overlapping, `${width}px ${colorScheme}`).toEqual([]);
+        for (const b of boxes) {
+          expect(b.left, `${b.name} at ${width}px`).toBeGreaterThanOrEqual(0);
+          expect(b.right, `${b.name} at ${width}px`).toBeLessThanOrEqual(width);
+          expect(b.right - b.left, `${b.name} at ${width}px`).toBeGreaterThanOrEqual(44);
+          expect(b.bottom - b.top, `${b.name} at ${width}px`).toBeGreaterThanOrEqual(44);
+        }
+      }
+    });
+  });
+}
