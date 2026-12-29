@@ -71,6 +71,17 @@ async function labelSpots(page: Page): Promise<Record<string, string>> {
   );
 }
 
+// Empty overlays are not evidence that a camera moved. Capture the very sample that passed the poll.
+async function movedLabelSpots(page: Page, previous: Record<string, string> = {}): Promise<Record<string, string>> {
+  let observed = previous;
+  await expect.poll(async () => {
+    const sample = await labelSpots(page);
+    observed = Object.keys(sample).length > 0 ? sample : previous;
+    return observed;
+  }).not.toEqual(previous);
+  return observed;
+}
+
 async function noSidewaysScroll(page: Page) {
   const width = page.viewportSize()!.width;
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
@@ -81,7 +92,7 @@ test.describe('anatomy lab: preset views and keys', () => {
     await openLab(page);
     await page.getByRole('button', { name: 'labels' }).click();
     await expect(overlay(page).locator(':scope > span').first()).toBeVisible();
-    const start = await labelSpots(page);
+    const start = await movedLabelSpots(page);
 
     const presets = page.getByRole('group', { name: 'Preset views' });
     // The orientation panel's three views carry Christian's words, shown under each picture: nothing says front,
@@ -102,11 +113,10 @@ test.describe('anatomy lab: preset views and keys', () => {
     await expect(page.locator('p[aria-live="polite"].sr-only').filter({ hasText: 'posterior view' })).toHaveCount(1);
     await expect(presets.getByRole('button', { name: 'posterior view', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(anterior).toHaveAttribute('aria-pressed', 'false');
-    await expect.poll(() => labelSpots(page)).not.toEqual(start);
-    const back = await labelSpots(page);
+    const back = await movedLabelSpots(page, start);
 
     await page.getByTestId('anatomy-tools').getByRole('button', { name: 'top', exact: true }).click();
-    await expect.poll(() => labelSpots(page)).not.toEqual(back);
+    await movedLabelSpots(page, back);
 
     await page.getByRole('button', { name: 'reset view' }).click();
     await expect.poll(() => labelSpots(page)).toEqual(start);
@@ -118,17 +128,17 @@ test.describe('anatomy lab: preset views and keys', () => {
     await openLab(page);
     await page.getByRole('button', { name: 'labels' }).click();
     await expect(overlay(page).locator(':scope > span').first()).toBeVisible();
-    const start = await labelSpots(page);
+    const start = await movedLabelSpots(page);
 
     const canvas = page.locator('canvas');
     await canvas.focus();
     await page.keyboard.press('3');
     await expect(page.locator('p[aria-live="polite"].sr-only').filter({ hasText: 'lateral view' })).toHaveCount(1);
-    await expect.poll(() => labelSpots(page)).not.toEqual(start);
+    await movedLabelSpots(page, start);
     await page.keyboard.press('0');
     await expect.poll(() => labelSpots(page)).toEqual(start);
     await page.keyboard.press('ArrowLeft');
-    await expect.poll(() => labelSpots(page)).not.toEqual(start);
+    await movedLabelSpots(page, start);
     await page.keyboard.press('Home');
     await expect.poll(() => labelSpots(page)).toEqual(start);
 
@@ -176,17 +186,16 @@ test.describe('anatomy lab: preset views and keys', () => {
     await openLab(page);
     await page.getByRole('button', { name: 'labels' }).click();
     await expect(overlay(page).locator(':scope > span').first()).toBeVisible();
-    const start = await labelSpots(page);
+    const start = await movedLabelSpots(page);
     await page.getByRole('button', { name: 'lateral view', exact: true }).click();
-    await expect.poll(() => labelSpots(page)).not.toEqual(start);
+    let landed = await movedLabelSpots(page, start);
     // Labels are laid out a moment after the camera lands (the "behind" check runs on the next frames). Once two
     // readings agree, nothing keeps drifting afterwards: the view stays where the button put it.
-    let landed = await labelSpots(page);
     await expect.poll(async () => {
       const before = landed;
       await page.waitForTimeout(150);
       landed = await labelSpots(page);
-      return JSON.stringify(landed) === JSON.stringify(before);
+      return Object.keys(landed).length > 0 && JSON.stringify(landed) === JSON.stringify(before);
     }).toBe(true);
     await page.waitForTimeout(600);
     expect(await labelSpots(page)).toEqual(landed);
