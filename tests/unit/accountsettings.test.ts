@@ -40,6 +40,9 @@ function reader({ fails = false, events = [] as unknown[] } = {}): ExportReader 
     adaptive_block_progress: [],
     adaptive_objective_progress: [],
     adaptive_study_days: [],
+    notebooks: [],
+    pages: [],
+    clips: [],
   };
   return {
     select: async (table) => fails && table === 'attempts' ? { data: null, error: { message: 'private detail' } } : { data: rows[table], error: null },

@@ -101,6 +101,9 @@ test.beforeAll(async () => {
         adaptive_block_progress: [],
         adaptive_objective_progress: [],
         adaptive_study_days: [],
+        notebooks: [],
+        pages: [],
+        clips: [],
         study_events: [{ id: uuid(2), item_id: uuid(3), item_version_id: uuid(4), kind: 'answered', ms_on_item: 900, mark: null, at: when, created_at: when }],
         my_flags: [],
         my_flag_details: [],
@@ -359,13 +362,14 @@ test.describe('/account signed in (fake client)', () => {
     await expect(page.getByText('your spreadsheet files are downloading.')).toBeVisible();
     // 15 spreadsheet files since sudokuStats.csv joined the export (#720), README.txt first (lane 2), plus the JSON
     // file: 17 object URLs. The three adaptive progress files (adaptiveBlocks, adaptiveObjectives, adaptiveDays) add 3 more: 20.
-    await expect.poll(() => files.length, { timeout: 15_000 }).toBe(19);
+    // The three notebook files (notebooks, notebookPages, notebookClips) add 3 more: 23.
+    await expect.poll(() => files.length, { timeout: 15_000 }).toBe(22);
     expect(files[0]!.suggestedFilename()).toBe(`${file.suggestedFilename().slice(0, -5)}-README.txt`);
     expect(readFileSync((await files[0]!.path())!, 'utf8')).toContain(`${file.suggestedFilename().slice(0, -5)}-studyEvents.csv`);
     expect(files.map(download => download.suggestedFilename())).toContain(`${file.suggestedFilename().slice(0, -5)}-studyEvents.csv`);
     expect(files.map(download => download.suggestedFilename())).toContain(`${file.suggestedFilename().slice(0, -5)}-sudokuStats.csv`);
-    await expect.poll(async () => (await urls(page)).revoked, { timeout: 15_000 }).toBe(20);
-    expect((await urls(page)).made).toBe(20);
+    await expect.poll(async () => (await urls(page)).revoked, { timeout: 15_000 }).toBe(23);
+    expect((await urls(page)).made).toBe(23);
   });
 
   test('offers no file when a read fails, and never shows provider detail', async ({ page }) => {

@@ -1,7 +1,7 @@
 # Proposal: keeping notebooks, pages and saved clips (for Christian's approval)
 
-Status: proposal only. No migration exists. Nothing here ships until Christian approves it (CLAUDE.md rule 3: database
-policies need his approval).
+Status: approved by Christian on 2026-12-18 ("i approve the notebook database"). Built in
+`supabase/migrations/20261218090000_notebooks_pages_clips.sql` and `src/islands/notebook/notebookstore.ts`.
 
 ## Today
 

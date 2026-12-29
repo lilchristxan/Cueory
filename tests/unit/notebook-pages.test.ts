@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { notebookStore } from '../../src/islands/notebook/notebookstore';
+import { openNotebookStore } from '../../src/islands/notebook/notebookstore';
 import {
   addPage, childrenOf, duplicatePage, hasContent, movePage, nextAfterTrash, renamePage, restorePage, searchPages, setDoc, topPagesOf, trail, trashPage, trashed,
   type NotebookPage,
@@ -114,6 +114,7 @@ describe('notebook pages', () => {
 
 describe('notebook store seam', () => {
   it('keeps nothing for now', async () => {
+    const notebookStore = openNotebookStore();
     expect(notebookStore.persists).toBe(false);
     expect(await notebookStore.loadPages()).toEqual([]);
     await expect(notebookStore.savePage({ id: 'x', title: 'x', courseId: 'fundamentals', parentId: null, doc: null, trashed: false })).resolves.toBeUndefined();
