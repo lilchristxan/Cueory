@@ -32,6 +32,7 @@ import {
   type Shape,
   type Tool,
 } from './model';
+import { LABELIT_MAX_SHAPES, LABELIT_SHAPE_LIMIT_MESSAGE } from './work';
 
 const HANDLES: Handle[] = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
 const TOOLS: { tool: Tool; name: string; icon: IconName }[] = [
@@ -132,8 +133,13 @@ export function Editor({ picture, shapes, onShapes, newId, canUndo, canRedo, onU
     setSaid(`${words} ${cardWords(cardsOf(next).length)}.`);
   };
 
+  const [full, setFull] = useState(false);
   const addShape = (shape: Shape | undefined) => {
     if (!shape) return;
+    if (shapes.length >= LABELIT_MAX_SHAPES) {
+      setFull(true);
+      return;
+    }
     commit([...shapes, shape], `${kindName[shape.kind]} added.`, [shape.id]);
   };
 
@@ -494,6 +500,7 @@ export function Editor({ picture, shapes, onShapes, newId, canUndo, canRedo, onU
           </a>
         </div>
       </div>
+      {full && shapes.length >= LABELIT_MAX_SHAPES && <p className="li-error" role="alert">{LABELIT_SHAPE_LIMIT_MESSAGE}</p>}
       <p className="sr-only" role="status" aria-live="polite" data-testid="li-live">
         {said}
       </p>

@@ -22,6 +22,8 @@ export interface StudySetDialogProps<M extends Mode> {
   source?: Source;
   /** The notebook a page without a course goes to. */
   courseId?: string;
+  /** True for single-board tools when work is already open, so importing asks before replacing it. */
+  hasExistingWork?: boolean;
   /** Adds the items to what is there. A returned message keeps the dialog open and is shown in it. */
   onImport: (added: Natives[M]) => string | void;
   onClose: () => void;
@@ -70,7 +72,7 @@ export async function openFile(file: File, mode: Mode): Promise<{ source: Source
 }
 
 /** The text of the tool's older file. */
-export const olderText = <M extends Mode>(mode: M, native: Natives[M]): string => toolFor(mode).older(native).text;
+export const olderText = <M extends Mode>(mode: M, native: Natives[M]): string => toolFor(mode).older?.(native).text ?? '';
 
 /**
  * What to do with a chosen file outside the dialog: `ready` goes in just as it is written, `error` is the one reason it cannot,
@@ -103,10 +105,11 @@ function usePhone(): boolean {
   return phone;
 }
 
-/** Import and export for flashcards, the practice quiz, fill-in and the notebook. Files never leave the browser. */
+/** Import and export for flashcards, the practice quiz, fill-in, the notebook, Label it and the diagram editor. Files never leave the browser. */
 export function StudySetDialog<M extends Mode>(props: StudySetDialogProps<M>) {
+  const defaultTab: Tab = props.source ? 'file' : props.tab ?? (toolFor(props.mode).jsonOnly ? 'file' : 'paste');
   // What the student gave the dialog outlives a failure, so that Try again has it.
-  const held = useRef<Held>({ tab: props.source ? 'file' : props.tab ?? 'paste', pasted: '', picked: props.source ?? null, fileError: '', changes: noChanges(), unread: null, failures: 0 });
+  const held = useRef<Held>({ tab: defaultTab, pasted: '', picked: props.source ?? null, fileError: '', changes: noChanges(), unread: null, failures: 0 });
   const crash = () => {
     const now = { ...held.current, failures: held.current.failures + 1 };
     held.current = now;
@@ -117,7 +120,7 @@ export function StudySetDialog<M extends Mode>(props: StudySetDialogProps<M>) {
     const file = now.picked !== null && !(now.tab === 'paste' && now.pasted.trim());
     held.current = {
       ...now, changes: noChanges(),
-      ...(file ? { tab: 'file', picked: null, fileError: UNREAD } : { tab: 'paste', unread: now.pasted }),
+      ...(file || toolFor(props.mode).jsonOnly ? { tab: 'file', picked: null, fileError: UNREAD } : { tab: 'paste', unread: now.pasted }),
     };
     return changed ? 'Your work is still here. Changes made in this window were cleared.' : undefined;
   };
@@ -140,7 +143,7 @@ interface Held {
   failures: number;
 }
 
-function Contents<M extends Mode>({ held, mode, current, courseId, onImport, onClose, returnFocus }: StudySetDialogProps<M> & { held: { current: Held } }) {
+function Contents<M extends Mode>({ held, mode, current, courseId, hasExistingWork = false, onImport, onClose, returnFocus }: StudySetDialogProps<M> & { held: { current: Held } }) {
   const tool = toolFor(mode);
   const id = useId();
   const phone = usePhone();
@@ -157,6 +160,9 @@ function Contents<M extends Mode>({ held, mode, current, courseId, onImport, onC
   const [fileError, setFileError] = useState(held.current.fileError);
   const [addError, setAddError] = useState('');
   const [over, setOver] = useState(false);
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const [confirmReplace, setConfirmReplace] = useState(false);
+  const visibleTabs = tool.jsonOnly ? TABS.filter(([name]) => name !== 'paste') : TABS;
   // Two sources can use the same ids, so each keeps its own changes.
   const [changes, setChanges] = useState<Changes>(held.current.changes);
   /** Each change is noted before it is drawn, because drawing it is what can fail. */
@@ -219,6 +225,8 @@ function Contents<M extends Mode>({ held, mode, current, courseId, onImport, onC
     change({ ...held.current.changes, file: new Map() });
     setFileError(problem);
     setAddError('');
+    setSelectedIndex(0);
+    setConfirmReplace(false);
   };
   const choose = async (file: File | undefined) => {
     if (!file) return;
@@ -235,10 +243,17 @@ function Contents<M extends Mode>({ held, mode, current, courseId, onImport, onC
 
   const add = () => {
     if (!set || !canImport) return;
+    if (tool.singleBoard && hasExistingWork && !confirmReplace) {
+      setConfirmReplace(true);
+      return;
+    }
+    const chosenSet: StudySet = tool.singleBoard && set.items.length > 1
+      ? { ...set, items: [set.items[Math.min(selectedIndex, set.items.length - 1)]!] }
+      : set;
     // A failure in a button is not a failure in drawing, so no error boundary sees it.
     let problem: string | void;
     try {
-      problem = onImport(tool.fromSet(set));
+      problem = onImport(tool.fromSet(chosenSet));
     } catch (error) {
       console.error(error);
       problem = 'This could not be added. Try again.';
@@ -299,6 +314,7 @@ function Contents<M extends Mode>({ held, mode, current, courseId, onImport, onC
   // The page behind has keys of its own.
   const onKeyDown = (event: ReactKeyboardEvent) => event.stopPropagation();
   const toTab = (next: Tab) => {
+    setConfirmReplace(false);
     hold({ tab: next });
     setTab(next);
   };
@@ -306,7 +322,7 @@ function Contents<M extends Mode>({ held, mode, current, courseId, onImport, onC
     const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
     if (!step) return;
     event.preventDefault();
-    const next = TABS[(TABS.findIndex(([name]) => name === tab) + step + TABS.length) % TABS.length]![0];
+    const next = visibleTabs[(visibleTabs.findIndex(([name]) => name === tab) + step + visibleTabs.length) % visibleTabs.length]![0];
     toTab(next);
     document.getElementById(`${id}-tab-${next}`)?.focus();
   };
@@ -339,7 +355,7 @@ function Contents<M extends Mode>({ held, mode, current, courseId, onImport, onC
           <button type="button" className="ss-icon-button" aria-label="Close" onClick={onClose}><Icon name="close" /></button>
         </div>
         <div className="ss-tabs" role="tablist" aria-label="Import or export">
-          {TABS.map(([name, label]) => (
+          {visibleTabs.map(([name, label]) => (
             <button
               key={name}
               type="button"
@@ -375,6 +391,27 @@ function Contents<M extends Mode>({ held, mode, current, courseId, onImport, onC
                 <>
                   <p className="ss-file-name"><Icon name="file" />{picked?.name}</p>
                   {errorList}
+                  {tool.singleBoard && found && found.carried.length > 1 ? (
+                    <div className="ss-field">
+                      <label htmlFor={`${id}-pick`} className="ss-label">Choose which {one} to open</label>
+                      <select
+                        id={`${id}-pick`}
+                        className="ss-input"
+                        value={Math.min(selectedIndex, found.carried.length - 1)}
+                        onChange={(event) => { setSelectedIndex(Number(event.target.value)); setConfirmReplace(false); }}
+                      >
+                        {found.carried.map((preview, idx) => (
+                          // Every board of a set takes the set's title, so the number tells them apart.
+                          <option key={idx} value={idx}>{`${idx + 1}. ${preview.text} (${preview.detail})`}</option>
+                        ))}
+                      </select>
+                    </div>
+                  ) : null}
+                  {confirmReplace ? (
+                    <div className="ss-errors" role="alert">
+                      <p>Opening this will replace your current work. Choose Replace current work to continue.</p>
+                    </div>
+                  ) : null}
                   {result}
                   <button type="button" className="ss-link-button" onClick={() => { move.current = 'choose'; pick(null); }}>Choose another file</button>
                 </>
@@ -413,7 +450,7 @@ function Contents<M extends Mode>({ held, mode, current, courseId, onImport, onC
           <button type="button" className="ss-button" onClick={onClose}>{tab === 'export' ? 'Done' : 'Cancel'}</button>
           {tab === 'export' ? null : (
             <button type="button" className="ss-button" data-primary aria-disabled={canImport ? undefined : true} onClick={add}>
-              Import {count === 0 ? many : words(count)}
+              {confirmReplace ? 'Replace current work' : `Import ${count === 0 ? many : tool.singleBoard ? words(1) : words(count)}`}
             </button>
           )}
         </div>
@@ -496,6 +533,7 @@ function RowList({ rows }: { rows: readonly Row[] }) {
 
 const PLURAL: Record<Mode, readonly [string, string]> = {
   flashcards: ['a flashcard', 'flashcards'], quiz: ['a question', 'questions'], 'fill-in': ['a fill-in line', 'fill-in lines'], notebook: ['a page', 'pages'],
+  'label-it': ['a Label it picture', 'Label it pictures'], diagram: ['a diagram', 'diagrams'],
 };
 
 interface ReportViewProps {

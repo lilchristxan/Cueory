@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { watchMedia } from '../notebook/floating';
+import { useStudySetDialog } from '../studyset/useStudySetDialog';
 import { parseSet, type LabelSet } from '../labelit';
 import type { Picture } from './Canvas';
 import { Editor, ModeChoice } from './Editor';
 import { MAX_PICTURE_BYTES, PICTURE_TYPES, fitPicture, readAsAddress } from './fitpicture';
 import { Icon } from './icons';
 import { Review } from './Review';
+import { hasLabelItWork, type Sheet, type Step } from './work';
 import {
   cardWords,
   cardsOf,
@@ -75,12 +77,10 @@ interface BoardProps {
 function Board({ set, signInHref }: BoardProps) {
   const [phone, setPhone] = useState(false);
   const builtIn: Picture = { src: set.image.src, alt: set.image.alt, width: set.image.width, height: set.image.height };
-  const [picture, setPicture] = useState<Picture>(builtIn);
-  const [own, setOwn] = useState(false);
-  const [history, setHistory] = useState<History<Shape[]>>(() => createHistory(seedShapes(set)));
-  const [mode, setMode] = useState<Mode>('all');
-  const [header, setHeader] = useState(BUILT_IN_HEADER);
-  const [extra, setExtra] = useState('');
+  const builtInSheet: Sheet = { boardId: 'occ-1', picture: builtIn, credit: set.image.credit, answers: {}, mode: 'all', header: BUILT_IN_HEADER, extra: '' };
+  // Typing changes a sheet in place; only shapes and a whole new sheet (an import) are undo steps.
+  const [sheets, setSheets] = useState<Sheet[]>(() => [builtInSheet]);
+  const [history, setHistory] = useState<History<Step>>(() => createHistory({ sheet: 0, shapes: seedShapes(set) }));
   const [view, setView] = useState<'edit' | 'review'>('edit');
   const [session, setSession] = useState<Session>(() => startSession([]));
   const [settings, setSettings] = useState(false);
@@ -95,9 +95,18 @@ function Board({ set, signInHref }: BoardProps) {
     window.scrollTo(0, 0);
   }, [view]);
 
-  const shapes = history.present;
+  const { shapes } = history.present;
+  const sheet = sheets[history.present.sheet]!;
+  const { picture, mode, header, extra } = sheet;
+  const own = picture.src !== builtIn.src;
   const cards = cardsOf(shapes);
   const newId = (prefix: string) => `${prefix}${++counter.current}`;
+
+  const updateSheet = (patch: Partial<Sheet>) =>
+    setSheets((all) => all.map((one, i) => (i === history.present.sheet ? { ...one, ...patch } : one)));
+  const setMode = (next: Mode) => updateSheet({ mode: next });
+  const setHeader = (next: string) => updateSheet({ header: next });
+  const setExtra = (next: string) => updateSheet({ extra: next });
 
   const startReview = () => {
     setSession(startSession(cards));
@@ -106,10 +115,8 @@ function Board({ set, signInHref }: BoardProps) {
   };
 
   const choosePicture = (next: Picture, nextShapes: Shape[], isOwn: boolean) => {
-    setPicture(next);
-    setOwn(isOwn);
-    setHistory(createHistory(nextShapes));
-    setHeader(isOwn ? '' : BUILT_IN_HEADER);
+    setSheets([{ ...builtInSheet, picture: next, credit: isOwn ? '' : set.image.credit, mode, header: isOwn ? '' : BUILT_IN_HEADER, extra }]);
+    setHistory(createHistory({ sheet: 0, shapes: nextShapes }));
     setProblem('');
   };
 
@@ -128,6 +135,42 @@ function Board({ set, signInHref }: BoardProps) {
     } catch {
       setProblem('That picture could not be opened.');
     }
+  };
+
+  const studySet = useStudySetDialog('label-it', {
+    current: {
+      boards: [{
+        id: sheet.boardId,
+        picture: { ...picture, credit: sheet.credit },
+        shapes,
+        mode,
+        header,
+        extra,
+        answers: sheet.answers,
+      }],
+      lastId: counter.current,
+    },
+    hasExistingWork: hasLabelItWork(sheet, shapes, builtInSheet, seedShapes(set)),
+    returnFocus: settingsButton,
+    onImport: ({ boards, lastId }) => {
+      const imported = boards[0];
+      if (!imported) return 'This study set has no Label it pictures to open.';
+      counter.current = Math.max(counter.current, lastId);
+      const { src, alt, width, height, credit } = imported.picture;
+      setSheets([...sheets, {
+        boardId: imported.id, picture: { src, alt: alt || 'Your picture', width, height }, credit,
+        answers: imported.answers, mode: imported.mode, header: imported.header, extra: imported.extra,
+      }]);
+      setHistory(pushHistory(history, { sheet: sheets.length, shapes: imported.shapes }));
+      setProblem('');
+    },
+  }, view === 'edit');
+
+  const openStudySet = (tab: 'file' | 'export') => {
+    // This button goes away with the popover, so the window gives focus back to Settings.
+    settingsButton.current?.focus();
+    setSettings(false);
+    studySet.open({ tab });
   };
 
   const onSettingsKey = (event: React.KeyboardEvent) => {
@@ -197,7 +240,12 @@ function Board({ set, signInHref }: BoardProps) {
                 </div>
                 <input ref={file} type="file" hidden accept={PICTURE_TYPES.join(',')} aria-label="Choose a picture" data-testid="own-picture" onChange={(event) => { void onFile(event.target.files?.[0]); event.target.value = ''; }} />
                 {problem && <p className="li-error" role="alert">{problem}</p>}
-                {!own && <p className="li-credit">{set.image.credit}</p>}
+                {sheet.credit && <p className="li-credit">{sheet.credit}</p>}
+                <h2>Study set</h2>
+                <div className="li-modes">
+                  <button type="button" className="li-option" onClick={() => openStudySet('file')}>Import</button>
+                  <button type="button" className="li-option" onClick={() => openStudySet('export')}>Export study set</button>
+                </div>
               </>
             )}
           </div>
@@ -222,7 +270,7 @@ function Board({ set, signInHref }: BoardProps) {
         <Editor
           picture={picture}
           shapes={shapes}
-          onShapes={(next) => setHistory(pushHistory(history, next))}
+          onShapes={(next) => setHistory(pushHistory(history, { sheet: history.present.sheet, shapes: next }))}
           newId={newId}
           canUndo={history.past.length > 0}
           canRedo={history.future.length > 0}
@@ -238,6 +286,7 @@ function Board({ set, signInHref }: BoardProps) {
           onStudy={startReview}
         />
       )}
+      {studySet.node}
       <p className="sr-only" aria-live="polite">{reviewing ? '' : cardWords(cards.length)}</p>
     </div>
   );

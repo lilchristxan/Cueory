@@ -10,17 +10,22 @@ import { isBlankQuestion, LIMITS as QUIZ, newId as newQuizId, type Quiz } from '
 import { linesToSet, setToLines } from './adapters/fill-in';
 import { deckToSet, setToDeck } from './adapters/flashcards';
 import { pagesToSet, setToPages } from './adapters/notebook';
+import { toDrawioXml } from '../islands/diagramdrawio';
+import { diagramToSet, setToDiagrams, type NamedDiagram } from './adapters/diagram';
+import { boardToSet, setToBoards, type LabelBoard } from './adapters/labelit';
 import { quizToSet, setToQuiz } from './adapters/practice-quiz';
 import { fillInCsv } from './older/fill-in';
 import { flashcardsCsv } from './older/flashcards';
 import { quizCsv } from './older/quiz';
-import type { ClozeItem, ItemKind, McqItem, NoteItem, StudyItem, StudySet, TermItem } from './types';
+import type { ClozeItem, DiagramItem, ItemKind, McqItem, NoteItem, OcclusionItem, StudyItem, StudySet, TermItem } from './types';
 
 export interface Natives {
   flashcards: Deck;
   quiz: Quiz;
   'fill-in': { title: string; lines: Line[] };
   notebook: { title: string; pages: NotebookPage[] };
+  'label-it': { boards: LabelBoard[]; lastId: number };
+  diagram: { diagrams: NamedDiagram[] };
 }
 export type Mode = keyof Natives;
 
@@ -61,16 +66,20 @@ export interface Tool<N> {
   untitled: string;
   /** Fields of an item this tool has no place for. */
   drops: readonly string[];
+  /** True when the tool holds one board at a time, so importing replaces after asking and picks one when a file holds several. */
+  singleBoard?: boolean;
+  /** True when only study-set JSON is supported (no paste tab or CSV export). */
+  jsonOnly?: boolean;
   /** The most the tool holds, and how the screen says so. */
   max?: { items: number; reason: string };
   count(native: N): number;
-  toSet(native: N, info: NewSet): { set: StudySet; pictures: number; picturesOverCap?: string[] };
+  toSet(native: N, info: NewSet): { set: StudySet; pictures: number; picturesOverCap?: string[]; leftOut?: string[] };
   /** New ids throughout, so nothing in the tool can be replaced by mistake. */
   fromSet(set: StudySet): N;
   /** What is over one of the tool's own limits. */
   tooLong?(item: StudyItem): { reason: string; limit: number } | undefined;
   previews(set: StudySet): Preview[];
-  older(native: N): OlderFile;
+  older?(native: N): OlderFile;
 }
 
 /** The titles the adapters and the CSV reader give a set without one. They are never taken over as a title. */
@@ -81,6 +90,10 @@ const CSV = 'text/csv;charset=utf-8';
 const BOM = '\uFEFF';
 const TABLE_TYPES = ['.cueory.json', '.csv', '.tsv', '.txt'] as const;
 
+/** What an adapter could not carry, one line for each: the part, when there is one, and why. */
+export const leftOutLines = (entries: ReadonlyArray<{ part?: string; reason: string }>): string[] =>
+  entries.map(({ part, reason }) => (part ? `${part}: ${reason}` : reason));
+
 export function previewOf(item: StudyItem): Preview {
   if (item.kind === 'term') return { text: (item as TermItem).front, detail: (item as TermItem).back };
   if (item.kind === 'cloze') return { text: (item as ClozeItem).text };
@@ -89,6 +102,8 @@ export function previewOf(item: StudyItem): Preview {
     const { stem, choices, answer } = item as McqItem;
     return { text: stem, choices: choices.map(({ id, text }) => ({ text, correct: answer.includes(id) })) };
   }
+  if (item.kind === 'occlusion') return { text: 'Picture', detail: counted(((item as OcclusionItem).masks ?? []).length, 'mask') };
+  if (item.kind === 'diagram') return { text: 'Diagram', detail: counted(((item as DiagramItem).shapes ?? []).length, 'shape') };
   const title = (item as Record<string, unknown>).title;
   return { text: typeof title === 'string' && title ? title : item.id };
 }
@@ -201,6 +216,45 @@ const notebook: Tool<Natives['notebook']> = {
   },
 };
 
-const TOOLS: { [M in Mode]: Tool<Natives[M]> } = { flashcards, quiz, 'fill-in': fillIn, notebook };
+const counted = (n: number, one: string): string => `${n} ${n === 1 ? one : `${one}s`}`;
+
+const labelIt: Tool<Natives['label-it']> = {
+  kind: 'occlusion', words: ['picture', 'pictures'], title: 'study set', pasteLabel: 'Paste your study set', fileLabel: 'Study set file',
+  listLabel: 'Pictures to import', countId: 'labelit-import-count', fileTypes: ['.cueory.json'], untitled: 'label-it', drops: [],
+  singleBoard: true, jsonOnly: true,
+  // A picture with nothing drawn on it is nothing to export.
+  count: ({ boards }) => boards.filter(({ shapes }) => shapes.length > 0).length,
+  toSet: ({ boards }, info) => {
+    const { set, leftOut } = boardToSet(boards[0]!, info);
+    return { set, pictures: 0, leftOut: leftOutLines(leftOut) };
+  },
+  fromSet: (set) => {
+    const { boards, lastId } = setToBoards(set);
+    return { boards, lastId };
+  },
+  previews: (set) => setToBoards(set).boards.map((board, index) => ({
+    text: board.header.trim() || `Picture ${index + 1}`,
+    detail: counted(board.shapes.length, 'shape'),
+  })),
+};
+
+const diagram: Tool<Natives['diagram']> = {
+  kind: 'diagram', words: ['diagram', 'diagrams'], title: 'study set', pasteLabel: 'Paste your study set', fileLabel: 'Study set file',
+  listLabel: 'Diagrams to import', countId: 'diagram-import-count', fileTypes: ['.cueory.json'], untitled: 'diagram', drops: [],
+  singleBoard: true, jsonOnly: true,
+  count: ({ diagrams }) => diagrams.filter((named) => named.diagram.shapes.length > 0).length,
+  toSet: ({ diagrams }, info) => ({ set: diagramToSet(diagrams[0]!, info), pictures: 0 }),
+  fromSet: (set) => ({ diagrams: setToDiagrams(set).diagrams }),
+  previews: (set) => setToDiagrams(set).diagrams.map((named, index) => ({
+    text: named.title.trim() || `Diagram ${index + 1}`,
+    detail: `${counted(named.diagram.shapes.length, 'shape')}, ${counted(named.diagram.links.length, 'link')}`,
+  })),
+  older: ({ diagrams }) => ({
+    name: 'Diagram (.drawio)', suffix: 'diagram', extension: 'drawio', mime: 'application/xml;charset=utf-8',
+    text: toDrawioXml(diagrams[0]!.diagram), left: [],
+  }),
+};
+
+const TOOLS: { [M in Mode]: Tool<Natives[M]> } = { flashcards, quiz, 'fill-in': fillIn, notebook, 'label-it': labelIt, diagram };
 
 export const toolFor = <M extends Mode>(mode: M): Tool<Natives[M]> => TOOLS[mode];
