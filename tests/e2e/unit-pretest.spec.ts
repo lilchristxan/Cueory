@@ -168,6 +168,26 @@ test.describe('unit pre-test as built (accounts off)', () => {
 });
 
 test.describe('unit pre-test with a fake project', () => {
+  for (const [theme, colorScheme] of [['light', 'light'], ['evening', 'dark']] as const) {
+    test(`pre-test board keeps its question layout in ${theme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+      await page.addInitScript(() => {
+        Math.random = () => 0.42;
+        Object.defineProperty(window, 'speechSynthesis', {
+          value: new class extends EventTarget {
+            getVoices() { return [{ name: 'Sample English', lang: 'en-US', localService: true, default: true }]; }
+            speak() {}
+            cancel() {}
+          }(),
+        });
+      });
+      await mockProject(page);
+      await openFixture(page, { signedIn: true });
+      await expect(page.getByText('Question 1 of 4')).toBeVisible();
+      await expect(page.getByTestId('question-surface')).toHaveScreenshot(`unit-pretest-question-${theme}.png`);
+    });
+  }
+
   test('signed in: draws 2 per lesson, checks only through check_answer, shows two lists and saves the result', async ({ page }, info) => {
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -177,6 +197,7 @@ test.describe('unit pre-test with a fake project', () => {
     // Lesson 1 (2 questions) and lesson 2 (3 questions, 2 drawn); lesson 3 has one question, so it is not asked.
     await expect(page.getByTestId('pretest-intro')).toContainText('4 questions from 2 lessons');
     await expect(page.getByText('Question 1 of 4')).toBeVisible();
+    await expect(page.getByTestId('board-root')).toHaveAttribute('data-surface', 'unit-pretest');
     await shot(page, '2-question', info.project.name);
     await axe(page);
     await noSidewaysScroll(page);

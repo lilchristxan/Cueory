@@ -22,7 +22,7 @@ const samples = {
 };
 const axeTags = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
 
-async function open(page: Page, route: string, theme: 'light' | 'dark') {
+async function open(page: Page, route: string, theme: 'light' | 'dark', expectBoard = true) {
   await page.addInitScript((pick) => {
     try {
       localStorage.setItem('cueory-promo-seen', String(Date.now()));
@@ -36,8 +36,8 @@ async function open(page: Page, route: string, theme: 'light' | 'dark') {
   }, theme);
   await page.route(dataRoute, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(samples) }));
   await page.goto(route);
-  // The board's code arrives after the page opens: wait for its writing surface.
-  await expect(page.getByTestId('board-pad')).toBeAttached();
+  // The board's code arrives after the page opens: wait for its writing surface unless testing a blocked chunk.
+  if (expectBoard) await expect(page.getByTestId('board-pad')).toBeAttached();
   await expect(page.getByTestId('board-root')).toBeVisible();
 }
 
@@ -360,10 +360,28 @@ test('if the board cannot load, the question still works', async ({ page }) => {
       localStorage.setItem('cueory-signup-popup-seen', String(Date.now()));
     } catch { /* optional storage */ }
   });
-  await page.route(/QuestionBoardLayers[^/]*\.js$/, (r) => r.abort());
+  await page.route(/PageBoardLayers[^/]*\.js$/, (r) => r.abort());
   await page.goto(learnRoute);
   await expect(page.getByTestId('learn-panel')).toBeVisible();
   await page.getByRole('button', { name: 'Show answer' }).click();
   await expect(page.getByRole('button', { name: /Next card|Continue/ })).toBeVisible();
   await expect(page.getByTestId('board-pad')).toHaveCount(0);
+});
+
+test('if the page board layers cannot load, the S5 question still works', async ({ page }) => {
+  let blocked = 0;
+  await page.route(/PageBoardLayers[^/]*\.js$/, (route) => {
+    blocked += 1;
+    return route.abort();
+  });
+  await open(page, questionsRoute, 'light', false);
+  await expect.poll(() => blocked).toBeGreaterThan(0);
+
+  const surface = page.getByTestId('question-surface');
+  await expect(surface).toBeVisible();
+  await expect(surface.getByText('[sample question 1]')).toBeVisible();
+  await expect(page.getByTestId('board-pad')).toHaveCount(0);
+  await page.getByRole('radio').first().check();
+  await page.getByTestId('question-actions').getByRole('button', { name: 'check' }).click();
+  await expect(surface.getByText('Right.', { exact: true }).first()).toBeVisible();
 });
