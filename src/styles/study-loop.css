@@ -102,6 +102,7 @@
   .loop-node {
     position: absolute;
     inline-size: var(--loop-node-width);
+    margin-inline-start: calc(var(--loop-node-width) / -2);
     display: flex;
     flex-direction: column;
     align-items: center;

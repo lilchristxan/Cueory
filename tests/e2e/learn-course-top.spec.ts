@@ -176,3 +176,63 @@ test('the coming-soon lesson page is centred with two 48 px buttons', async ({ p
   await expect(panel.locator('h1')).toHaveCSS('text-align', 'center');
   expect(await noSideways(page)).toBe(true);
 });
+
+test('narrow 320 px phones keep all study-loop nodes unclipped and centred inside the loop frame', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/learn');
+  const fit = await page.evaluate(() => {
+    const loop = document.querySelector<HTMLElement>('.study-loop')!;
+    const lr = loop.getBoundingClientRect();
+    const nodes = [...loop.querySelectorAll<HTMLElement>('.loop-node')].map((node, index) => {
+      const r = node.getBoundingClientRect();
+      return {
+        index: index + 1,
+        label: node.textContent?.trim() ?? '',
+        left: r.left - lr.left,
+        right: lr.right - r.right,
+        top: r.top - lr.top,
+        bottom: lr.bottom - r.bottom,
+        centerOffset: (r.left + r.right) / 2 - (lr.left + lr.right) / 2,
+      };
+    });
+    return nodes;
+  });
+  expect(fit).toHaveLength(6);
+  for (const node of fit) {
+    expect(node.left, `node ${node.label} left clipped`).toBeGreaterThanOrEqual(-0.5);
+    expect(node.right, `node ${node.label} right clipped`).toBeGreaterThanOrEqual(-0.5);
+    expect(node.top, `node ${node.label} top clipped`).toBeGreaterThanOrEqual(-0.5);
+    expect(node.bottom, `node ${node.label} bottom clipped`).toBeGreaterThanOrEqual(-0.5);
+  }
+  expect(Math.abs(fit[0]!.centerOffset)).toBeLessThanOrEqual(1);
+  expect(Math.abs(fit[3]!.centerOffset)).toBeLessThanOrEqual(1);
+});
+
+test('course practice exam pill and mission CTA stay centred with 44 px target and no card-level lift', async ({ page }) => {
+  await page.goto('/learn');
+  const examCard = page.locator('[aria-labelledby="course-exam-title"]');
+  const pill = examCard.locator('span');
+  const missionBtn = page.getByRole('link', { name: 'Support our mission' });
+  const centred = await page.evaluate(() => {
+    const mid = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      return (r.left + r.right) / 2;
+    };
+    const exam = document.querySelector('[aria-labelledby="course-exam-title"]')!;
+    const examPill = exam.querySelector('span')!;
+    const mission = document.querySelector('[aria-labelledby="mission-title"]')!;
+    const missionCta = mission.querySelector('a[href="/support"]')!;
+    return {
+      pillDelta: Math.abs(mid(examPill) - mid(exam)),
+      ctaDelta: Math.abs(mid(missionCta) - mid(mission)),
+      hasCardLift: document.querySelector('.featured-lesson')?.classList.contains('lift') ?? false,
+    };
+  });
+  await expect(pill).toHaveText('Coming soon');
+  expect(centred.pillDelta).toBeLessThanOrEqual(1.5);
+  expect(centred.ctaDelta).toBeLessThanOrEqual(1.5);
+  expect(centred.hasCardLift).toBe(false);
+  const btnBox = (await missionBtn.boundingBox())!;
+  expect(btnBox.width).toBeGreaterThanOrEqual(44);
+  expect(btnBox.height).toBeGreaterThanOrEqual(44);
+});

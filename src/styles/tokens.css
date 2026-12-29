@@ -3366,12 +3366,12 @@
   --loop-node-width: 5rem;            /* 80 px */
   --loop-node-icon: 3rem;             /* 48 px circle */
   --loop-icon-size: 1.375rem;         /* 22 px drawing */
-  --loop-n1-x: calc(139 / 358 * 100%); --loop-n1-y: calc(6 / 370 * 100%);
-  --loop-n2-x: calc(265 / 358 * 100%); --loop-n2-y: calc(78 / 370 * 100%);
-  --loop-n3-x: calc(265 / 358 * 100%); --loop-n3-y: calc(223 / 370 * 100%);
-  --loop-n4-x: calc(139 / 358 * 100%); --loop-n4-y: calc(296 / 370 * 100%);
-  --loop-n5-x: calc(13 / 358 * 100%);  --loop-n5-y: calc(223 / 370 * 100%);
-  --loop-n6-x: calc(13 / 358 * 100%);  --loop-n6-y: calc(78 / 370 * 100%);
+  --loop-n1-x: calc(179 / 358 * 100%); --loop-n1-y: calc(6 / 370 * 100%);
+  --loop-n2-x: calc(305 / 358 * 100%); --loop-n2-y: calc(78 / 370 * 100%);
+  --loop-n3-x: calc(305 / 358 * 100%); --loop-n3-y: calc(223 / 370 * 100%);
+  --loop-n4-x: calc(179 / 358 * 100%); --loop-n4-y: calc(296 / 370 * 100%);
+  --loop-n5-x: calc(53 / 358 * 100%);  --loop-n5-y: calc(223 / 370 * 100%);
+  --loop-n6-x: calc(53 / 358 * 100%);  --loop-n6-y: calc(78 / 370 * 100%);
   --loop-cycle: 6s;                   /* one full turn: each of the six steps gets one second */
   --loop-step-scale: 1.1;
   --loop-glow-ink: var(--color-ink);  /* the icon while its step is lit: dark on copper in both palettes */
@@ -3401,6 +3401,14 @@
 
 :root[data-theme="dark"]:where(:not([data-sky-ink])) ,
 :root[data-sky-ink="light"] { --loop-glow-ink: var(--color-page); }
+
+@media (max-width: 23rem) {
+  :root {
+    --loop-node-icon: 2.25rem;
+    --loop-icon-size: 1.125rem;
+    --loop-n4-y: calc(286 / 370 * 100%);
+  }
+}
 
 /* The notebook (/notebook): layout and type sizes from Christian's approved boards (colours are the existing tokens). */
 :root {
