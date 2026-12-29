@@ -262,19 +262,39 @@ function Contents<M extends Mode>({ held, mode, current, courseId, onImport, onC
         return;
       }
       if (event.key !== 'Tab') return;
-      const stops = [...(box.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])].filter((el) => el.offsetParent !== null || el === document.activeElement);
-      const at = document.activeElement;
-      const outside = at === box.current || !box.current?.contains(at);
-      if (event.shiftKey && (outside || at === stops[0])) {
+      box.current?.closest('.ss-scrim')?.setAttribute('data-kbd', '');
+      const stops = [...(box.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])].filter((el) => el.tabIndex >= 0 && el.offsetParent !== null);
+      if (stops.length === 0) {
         event.preventDefault();
-        stops.at(-1)?.focus();
-      } else if (!event.shiftKey && (outside || at === stops.at(-1))) {
-        event.preventDefault();
-        stops[0]?.focus();
+        return;
       }
+      const at = document.activeElement as HTMLElement | null;
+      const inside = at !== null && box.current?.contains(at) === true;
+      const index = inside ? stops.indexOf(at) : -1;
+      let next: HTMLElement | undefined;
+      if (!inside) {
+        next = event.shiftKey ? stops.at(-1) : stops[0];
+      } else if (index >= 0) {
+        next = stops[(index + (event.shiftKey ? -1 : 1) + stops.length) % stops.length];
+      } else {
+        // A report row may be focused programmatically with tabIndex=-1. Continue at its DOM position instead of
+        // treating that in-dialog focus as if it had come from outside.
+        const before = [...stops].reverse().find((stop) =>
+          (stop.compareDocumentPosition(at) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0);
+        const after = stops.find((stop) =>
+          (at.compareDocumentPosition(stop) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0);
+        next = event.shiftKey ? (before ?? stops.at(-1)) : (after ?? stops[0]);
+      }
+      event.preventDefault();
+      next?.focus();
     };
+    const onPointer = () => box.current?.closest('.ss-scrim')?.removeAttribute('data-kbd');
     document.addEventListener('keydown', onKey, true);
-    return () => document.removeEventListener('keydown', onKey, true);
+    document.addEventListener('pointerdown', onPointer, true);
+    return () => {
+      document.removeEventListener('keydown', onKey, true);
+      document.removeEventListener('pointerdown', onPointer, true);
+    };
   }, []);
   // The page behind has keys of its own.
   const onKeyDown = (event: ReactKeyboardEvent) => event.stopPropagation();
