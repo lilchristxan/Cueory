@@ -217,6 +217,27 @@ test.describe('organizer editor', () => {
     expect(Math.round((await boil.boundingBox())!.width)).toBe(Math.round(before.width));
   });
 
+  test('desktop: a resize or move that the system cancels goes back, with nothing to undo', async ({ page }) => {
+    test.skip(sizeOf(test.info()) !== 'desktop', 'mouse drag');
+    await open(page, '?example=making-tea');
+    const boil = shape(page, 'Rounded box: Boil the water');
+    await boil.click();
+    const before = (await boil.boundingBox())!;
+    const undo = page.getByRole('button', { name: /^Undo/ }).first();
+    for (const target of [boil.locator('.dg-handle[data-h="se"]'), boil]) {
+      const at = (await target.boundingBox())!;
+      await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(at.x + at.width / 2 + 64, at.y + at.height / 2 + 32, { steps: 5 });
+      await expect.poll(async () => await boil.boundingBox()).not.toEqual(before);
+      // The browser takes the pointer away, as a phone does for a system swipe. The mouse's pointer id is 1.
+      await page.getByRole('group', { name: 'Diagram canvas' }).dispatchEvent('pointercancel', { pointerId: 1, bubbles: true });
+      await page.mouse.up();
+      await expect.poll(async () => await boil.boundingBox()).toEqual(before);
+      await expect(undo).toBeDisabled();
+    }
+  });
+
   test('desktop: clicking a resize handle without moving it leaves nothing to undo', async ({ page }) => {
     test.skip(sizeOf(test.info()) !== 'desktop', 'mouse resize');
     await open(page, '?example=making-tea');

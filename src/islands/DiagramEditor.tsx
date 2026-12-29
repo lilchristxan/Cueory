@@ -435,7 +435,8 @@ export default function DiagramEditor({ title, parent, backHref, initial }: Edit
         ? moveAtPointer(histRef.current.present, g, toWorld(local(e), view), view.zoom)
         : g.type === 'resize' && e.type === 'pointerup'
           ? resizeAtPointer(histRef.current.present, g, toWorld(local(e), view))
-          : draft;
+          // The system took the pointer away: nothing was released, so the shape goes back with nothing to undo.
+          : null;
       if (next) apply(() => next);
       setDraft(null);
       // A second tap on a shape that was already selected starts editing its text: the touch way to double-click.
