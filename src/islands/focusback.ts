@@ -13,7 +13,7 @@ export function focusBack(target: () => HTMLElement | null, frames = 30, doc: Do
     const settled = () => doc.activeElement === el || (
       doc.activeElement !== null && doc.activeElement !== doc.body && doc.activeElement !== focusAtClose
     );
-    if (left < frames && settled()) return; // a retry never takes focus from where the person has put it
+    if (settled()) return; // never takes focus from where the person has put it, on the first frame or a retry
     if (!el.closest?.('[inert]')) el.focus();
     if (settled() || left <= 0) return;
     requestAnimationFrame(() => attempt(left - 1));

@@ -30,6 +30,13 @@ async function geometry(page: Page, index: number) {
   });
 }
 
+/** Waits until every CSS transition on the deck's cards has finished, so a box read afterwards is the resting one. */
+const cardsAtRest = (page: Page) =>
+  expect
+    .poll(() => page.evaluate(() => document.getAnimations().filter((a) =>
+      a.playState !== 'finished' && (a.effect as KeyframeEffect | null)?.target?.closest('.game-deck-item')).length))
+    .toBe(0);
+
 test.describe('card deck at 1440 x 900', () => {
   test.beforeEach(async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop', 'the deck is a desktop feature; the phone and tablet row has its own test');
@@ -145,7 +152,7 @@ test.describe('card deck at 1440 x 900', () => {
     // Hover inside the front card, well clear of the cards behind it.
     await page.mouse.move(itemBefore!.x + itemBefore!.width * 0.45, itemBefore!.y + itemBefore!.height * 0.62);
     await expect.poll(async () => (await card.boundingBox())!.x).toBeLessThan(cardBefore!.x - 100);
-    await page.waitForTimeout(500);
+    await cardsAtRest(page);
     const cardAfter = await card.boundingBox();
     const itemAfter = await item.boundingBox();
     expect(itemAfter).toEqual(itemBefore);
@@ -175,7 +182,7 @@ test.describe('card deck at 1440 x 900', () => {
     await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('Tab');
     await expect(card).toBeFocused();
-    await page.waitForTimeout(500);
+    await cardsAtRest(page);
     const after = await card.boundingBox();
     expect(after!.x + after!.width / 2 - (before!.x + before!.width / 2)).toBeCloseTo(-170, 0);
     const outline = await card.evaluate((el) => getComputedStyle(el).outlineStyle + ' ' + getComputedStyle(el).outlineWidth);
@@ -318,8 +325,12 @@ test.describe('card deck at 1440 x 900', () => {
         };
         await check('at rest');
         const box = (await page.locator('.game-deck-item').first().boundingBox())!;
+        const card = page.locator('.game-deck-card').first();
+        const resting = (await card.boundingBox())!;
         await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.5);
-        await page.waitForTimeout(600);
+        // The front card has started out to the left, then every card has come to rest.
+        await expect.poll(async () => (await card.boundingBox())!.x).toBeLessThan(resting.x - 100);
+        await cardsAtRest(page);
         await check('hovered');
         await page.mouse.move(0, 0);
       }
