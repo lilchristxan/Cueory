@@ -74,7 +74,7 @@ const publicFiles: Record<string, PublicFile> = {
   'games/suture/sample-02.json': { kind: 'sample', sha256: 'e4f9c809394f0fd17f57931c6ca3f5cf3fc80fe329e88a6190965c3217f9ed98' },
   'games/suture/sample-03.json': { kind: 'sample', sha256: '98c97b1585e57e6339cf862fb54c897528abc3c0716dd0548718825a8e403268' },
   'games/suture/sample-04.json': { kind: 'sample', sha256: '99bc129b9202b572fb56e7d75dacca0fafc0c7cbc647d1e376189cc4fb8c8083' },
-  'games/suture/sample-05.json': { kind: 'sample', sha256: '4f5d037c0c7f1f439c38a6fadaf4dd4247fba8a4eb433fa9883036418cfcb433' },
+  'games/suture/sample-05.json': { kind: 'sample', sha256: 'b3446c5f410cabb9b9180cb52626fa8f08417eca0104295b84d2b9cad125e1a7' },
   'games/suture/sample-06.json': { kind: 'sample', sha256: 'd56189466a526e5bdbacb4baa14ac58b6ab434dc7d2d368fdf3a698f335eafb8' },
   'games/triage/sample-01.json': { kind: 'sample', sha256: '6ca5563813b09625f10696830eca0139f852b362a150baaf3013caf4788acd94' },
   'games/triage/sample-02.json': { kind: 'sample', sha256: '8267d2eb64dda945efb5da0e51670323326f1d4b756c6822adbe66496564e801' },
