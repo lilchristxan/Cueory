@@ -24,6 +24,10 @@ describe('edge redirects (public/_redirects)', () => {
     expect(rules).toContainEqual(['/advertise', '/support#advertise', '301']);
   });
 
+  it('sends the retired progress page to the profile page', () => {
+    expect(rules).toContainEqual(['/progress', '/profile', '301']);
+  });
+
   it('every rule has a site-relative source and destination and a redirect status', () => {
     for (const [source, destination, status, ...rest] of rules) {
       expect(source).toMatch(/^\/[a-z0-9/-]+$/);

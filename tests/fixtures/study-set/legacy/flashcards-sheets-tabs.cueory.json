@@ -1,0 +1,47 @@
+{
+  "format": "cueory-study-set",
+  "version": 1,
+  "id": "set-flashcards-sheets-tabs",
+  "title": "New set",
+  "description": "",
+  "language": "en",
+  "created": "2026-12-24T00:00:00Z",
+  "updated": "2026-12-24T00:00:00Z",
+  "author": {
+    "name": "",
+    "origin": "user"
+  },
+  "sample": false,
+  "scope": {
+    "course": "",
+    "module": "",
+    "objectives": []
+  },
+  "tags": [],
+  "sources": [],
+  "assets": [],
+  "items": [
+    {
+      "id": "row-2",
+      "kind": "term",
+      "status": "draft",
+      "created": "2026-12-24T00:00:00Z",
+      "updated": "2026-12-24T00:00:00Z",
+      "tags": [],
+      "sourceIds": [],
+      "front": "whisk",
+      "back": "adds air, slowly"
+    },
+    {
+      "id": "row-3",
+      "kind": "term",
+      "status": "draft",
+      "created": "2026-12-24T00:00:00Z",
+      "updated": "2026-12-24T00:00:00Z",
+      "tags": [],
+      "sourceIds": [],
+      "front": "ladle",
+      "back": "serves soup; stews"
+    }
+  ]
+}

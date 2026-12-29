@@ -1,0 +1,33 @@
+/* "Study this set as..." (src/islands/study-as): the dialog's report and the bar around a borrowed study screen. The rest is the practice quiz's own classes. Sizes and colours come from tokens.css. */
+
+.pq-app.sa-host { display: contents; }
+.sa-host .pq-scrim { z-index: var(--layer-study-dialog); }
+
+.sa-body { display: flex; flex-direction: column; gap: var(--pq-rem-1000); }
+.pq-option.sa-option { min-height: var(--pq-tap); }
+.sa-summary, .sa-note { margin: 0; }
+.sa-summary { font-weight: 700; }
+.sa-part { display: flex; flex-direction: column; gap: var(--pq-rem-500); }
+.sa-heading { margin: 0; text-align: start; font-size: var(--pq-rem-1000); font-weight: 700; line-height: 1.5; }
+.sa-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.sa-row { display: flex; flex-direction: column; gap: var(--pq-rem-250); padding: var(--pq-rem-500) 0; border-top: var(--pq-px-1) solid var(--color-line); overflow-wrap: anywhere; }
+.sa-label { font-weight: 700; }
+.sa-reason:empty { display: none; }
+.sa-reason { color: var(--color-ink-soft); font-size: var(--pq-small-size); }
+.sa-host .pq-dialog-foot { flex-wrap: wrap; height: auto; min-height: var(--pq-foot-height); padding-block: var(--pq-rem-750); }
+.sa-foot-reason { flex: 1 1 var(--pq-rem-12500); margin: 0; color: var(--color-ink-soft); font-size: var(--pq-small-size); }
+.sa-edit { align-self: flex-start; }
+
+.sa-form { display: flex; flex-direction: column; gap: var(--pq-rem-750); }
+.sa-form-actions { display: flex; justify-content: flex-end; gap: var(--pq-rem-750); }
+.sa-text { display: block; padding: var(--pq-rem-500) var(--pq-rem-750); resize: vertical; }
+.sa-select { height: var(--pq-tap); padding: 0 var(--pq-rem-750); }
+
+.sa-crumb-set { overflow: hidden; text-overflow: ellipsis; }
+.pq-app.sa-view[data-flow] { height: auto; min-height: 100dvh; overflow: visible; }
+.sa-view .fc-app.sa-fill { flex: 1; height: auto; min-height: 0; }
+
+/* Printing prints what is being studied, and none of the bar. On the cards page the page's own print sheet does it. */
+@media print {
+  body:not(:has(.fc-print)) .pq-app.sa-view > :not(.pq-bar) { display: block !important; }
+}

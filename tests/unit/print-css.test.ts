@@ -40,7 +40,7 @@ describe('W09 lesson print styles', () => {
 
   it('omits lesson interactions and video covers but leaves the printed reader intact', () => {
     expect(lessonCss).toContain('section[aria-labelledby="study-modes-heading"]');
-    expect(lessonCss).toContain('section[aria-label="lesson video"]');
+    expect(lessonCss).toContain('section[aria-label="Lesson video"]');
     expect(lessonCss).toContain(':is(button, [role="button"], [role="tab"], input, select, textarea)');
     expect(lessonCss).toContain('display: none !important;');
     const hiddenBlocks = [...lessonCss.matchAll(/([^{}]+)\{\s*display:\s*none\s*!important;/g)];

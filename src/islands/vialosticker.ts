@@ -292,7 +292,7 @@ export function stickerStats(input: StickerStatsInput): StickerStat[] {
 export function stickerDescription(input: StickerInput, solved: boolean, tries: number, maxTries: number): string {
   const stats = input.stats.map((s) => `${s.label} ${s.value}`).join(', ');
   const result = solved ? `solved in ${tries} of ${maxTries}` : `not solved in ${maxTries}`;
-  return `${gameName('vialo')} sticker, ${input.date}: ${result}${stats ? `, ${stats}` : ''}. pills show each guess by colour, and the ones in the wrong place have a ring, with no letters.`;
+  return `${gameName('vialo')} sticker, ${input.date}: ${result}${stats ? `, ${stats}` : ''}. pills show each guess by color, and the ones in the wrong place have a ring, with no letters.`;
 }
 
 export function stickerFileName(kind: StickerKind, date: Date): string {

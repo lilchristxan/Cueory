@@ -79,7 +79,7 @@ for (const route of [quizRoute, questionsRoute]) {
       const m = await page.getByTestId('more-tools').evaluate((button) => {
         const dock = button.closest('.mb-strip')!;
         const dots = button.querySelector('svg')!;
-        const other = dock.querySelector('button[aria-label="undo"] svg')!;
+        const other = dock.querySelector('button[aria-label="Undo"] svg')!;
         const px = (svg: Element) => parseFloat(getComputedStyle(svg.querySelector('path')!).strokeWidth) * (svg.getBoundingClientRect().width / 24);
         return { ink: getComputedStyle(button).color, bg: getComputedStyle(dock).backgroundColor, dots: px(dots), line: px(other) };
       });
@@ -122,7 +122,7 @@ test.describe('the dock steps aside while a text field has focus', () => {
       const label = await page.evaluate(() => document.activeElement?.closest('.mb-strip') ? (document.activeElement.getAttribute('aria-label') ?? '') : '');
       if (label) order.push(label);
     }
-    expect(order.map((l) => l.replace(/^change color:.*/, 'color').replace(/^paper:.*/, 'paper'))).toEqual(['marker', 'highlighter', 'eraser', 'color', 'paper', 'undo', 'More tools']);
+    expect(order.map((l) => l.replace(/^Paper:.*/, 'paper'))).toEqual(['Open drawing tools', 'paper', 'Undo', 'More tools']);
     await expect(dock).toBeVisible();
   });
 
@@ -183,7 +183,7 @@ test('phone: the header More dots clear 3:1 and are as heavy as the other header
   await open(page, quizRoute);
   const m = await page.getByTestId('practice-more').evaluate((button) => {
     const dots = button.querySelector('svg')!;
-    const other = document.querySelector('header.mb-top button[aria-label="calculator"] svg')!;
+    const other = document.querySelector('header.mb-top button[aria-label="Calculator"] svg')!;
     const px = (svg: Element) => parseFloat(getComputedStyle(svg.querySelector('path')!).strokeWidth) * (svg.getBoundingClientRect().width / 24);
     // The first opaque background behind the button (the button's own is transparent).
     let behind: string | null = null;
@@ -203,10 +203,10 @@ test('the measure-it screen has no "need a hint" helper line; the bulb button st
   await open(page, '/learn/math/injections-syringes/practice/measure-it');
   await expect(page.getByText(/need a hint|tap the bulb/i)).toHaveCount(0);
   const bulb = page.getByTestId('cue');
-  await expect(bulb).toHaveAccessibleName('show a cue');
+  await expect(bulb).toHaveAccessibleName('Show a cue');
   await bulb.click();
   await expect(page.getByTestId('cue-line')).toBeVisible();
-  await expect(bulb).toHaveAccessibleName('hide the cue');
+  await expect(bulb).toHaveAccessibleName('Hide the cue');
 });
 
 test('math practice boards keep the dock while a number field has focus, and drawing blurs the field', async ({ page }) => {

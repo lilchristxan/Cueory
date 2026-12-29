@@ -21,11 +21,11 @@ if (!catalogLesson) throw new Error('The study-skills lesson is missing from the
 {hold ? <LessonComingSoon /> : (
 <Layout
   title="Questions: Lesson 1"
-  description="Practice questions with rationales for lesson 1 of how to study for nursing school."
+  description="Practice questions with rationales for Lesson 1 of How to Study for Nursing School."
   variant="study"
   bareHeader
 >
-  <StudyBar id="questions" name="Questions" lessonHref={catalogLesson.href} otherModes={otherModesOf(catalogLesson, 'questions')} info="Choose an answer and check it to see why each choice is right or incorrect." />
+  <StudyBar id="questions" name="Questions" lessonHref={catalogLesson.href} otherModes={otherModesOf(catalogLesson, 'questions')} info="Choose an answer and check it to see why each choice is right or wrong." />
 
   <div class="mx-auto w-full max-w-prose px-gutter pb-section">
     <section

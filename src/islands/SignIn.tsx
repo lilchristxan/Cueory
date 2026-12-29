@@ -94,7 +94,7 @@ export default function SignIn({ auth: givenAuth, mode = 'signin', accountsOn = 
   const [forgot, setForgot] = useState(false);
   // After "create account" sends the confirmation email, the same button becomes "retry" and sends it again.
   const [sent, setSent] = useState(false);
-  const [next, setNext] = useState('/progress');
+  const [next, setNext] = useState('/profile');
   const busy = useRef(false);
   const deadline = useRef(0);
   const mounted = useRef(false);

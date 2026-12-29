@@ -32,6 +32,7 @@ describe('/play redesign (Task A, issue 1514)', () => {
     expect(css).toContain('repeat(3, minmax(0, 1fr))');
     expect(css).toContain('.play-hub-stats section');
     expect(tokens).toContain('--play-page:');
+    expect(tokens).toContain('--play-body-size: 1.0625rem;');
     expect(tokens).toContain('--play-card-vialo-bg:');
     expect(tokens).toContain('--play-card-tachyyy-bg:');
   });

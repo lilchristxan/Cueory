@@ -2,6 +2,7 @@
  * The view model of one med-surg unit's plan page: topics, numbered lessons, which are open, and the study modes of
  * each open lesson. Pure (no file reading), so it is unit tested; the page only renders it.
  */
+import { modeLabel } from '../lib/sentence-case';
 import type { MapUnit } from '../islands/lessonmap';
 import { studyModes } from '../config/modes';
 import type { CatalogLesson } from './catalog';
@@ -39,7 +40,7 @@ export function curriculumSummary(units: readonly MapUnit[], open: readonly Cata
   return `${units.length} planned units · ${comingSoon} ${comingSoon === 1 ? 'lesson' : 'lessons'} coming soon.`;
 }
 
-const MODE_LABELS: ReadonlyMap<string, string> = new Map(studyModes.map((mode) => [mode.id, mode.name]));
+const MODE_LABELS: ReadonlyMap<string, string> = new Map(studyModes.map((mode) => [mode.id, modeLabel(mode.name)]));
 
 /** A mode with no label in src/config/modes.ts is left out rather than shown under an invented name. */
 export function buildUnitPlan(

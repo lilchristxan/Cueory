@@ -11,7 +11,7 @@ const snap = (changes: Record<string, unknown> = {}) => ({
 
 describe('continue bar view edges', () => {
   it('shows the first of one item as question 1 of 1', () => {
-    expect(continueBarView(snap(), today())).toMatchObject({ current: 1, total: 1, accessibleLabel: 'continue cards, question 1 of 1' });
+    expect(continueBarView(snap(), today())).toMatchObject({ current: 1, total: 1, accessibleLabel: 'Continue cards, question 1 of 1' });
   });
   it('shows the last item of the biggest allowed round, and refuses one more', () => {
     expect(continueBarView(snap({ itemIndex: 499, totalItems: 500 }), today())).toMatchObject({ current: 500, total: 500 });
@@ -23,7 +23,7 @@ describe('continue bar view edges', () => {
   it('writes the module and a dashed tool name as plain words with a dot between', () => {
     const view = continueBarView(snap({ tool: 'fill-in', module: 'sample-unit-one' }), today());
     expect(view?.title).toBe('sample unit one · fill in');
-    expect(view?.accessibleLabel).toBe('continue sample unit one · fill in, question 1 of 1');
+    expect(view?.accessibleLabel).toBe('Continue sample unit one · fill in, question 1 of 1');
   });
   it('shows a view for every known study tool except a timed sharpening round', () => {
     for (const tool of RESUME_TOOLS) {
@@ -33,7 +33,7 @@ describe('continue bar view edges', () => {
     }
   });
   it('shows a sharpening result screen', () => {
-    expect(continueBarView(snap({ tool: 'sharpening', phase: 'results' }), today())?.accessibleLabel).toBe('continue sharpening, results');
+    expect(continueBarView(snap({ tool: 'sharpening', phase: 'results' }), today())?.accessibleLabel).toBe('Continue sharpening, results');
   });
   it('sets the expiry from the saved time, not from the current time', () => {
     expect(continueBarView(snap({ savedAt: NOW - 5000 }), today())?.expiresAt).toBe(NOW - 5000 + RESUME_TTL_MS);

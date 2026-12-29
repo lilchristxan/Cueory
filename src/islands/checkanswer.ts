@@ -36,14 +36,14 @@ function letters(value: unknown): ChoiceId[] | undefined {
 
 /** Builds a fresh request. The version row's id is the RPC's version_id, not its item_id or version number. */
 export function checkArguments(item: unknown, picked: unknown): CheckedArguments {
-  const questionProblem: Problem = { ok: false, message: 'this question did not load correctly. please reload the page.' };
+  const questionProblem: Problem = { ok: false, message: 'This question did not load correctly. Please reload the page.' };
   try {
     if (!plain(item)) return questionProblem;
     const itemId = own(item, 'item_id');
     const versionId = own(item, 'id');
     if (!uuid(itemId) || !uuid(versionId)) return questionProblem;
     const clean = letters(picked);
-    if (!clean) return { ok: false, message: 'choose between one and five different answers.' };
+    if (!clean) return { ok: false, message: 'Choose between one and five different answers.' };
     return { ok: true, args: { item_id: itemId, version_id: versionId, picked: clean } };
   } catch {
     return questionProblem;

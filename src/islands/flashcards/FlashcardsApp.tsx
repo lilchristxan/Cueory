@@ -1,14 +1,19 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { watchMedia } from '../notebook/floating';
+import { saveCsv } from '../studyset/saveCsv';
+import { useAnnounce } from '../studyset/useAnnounce';
+import { useStudySetDialog } from '../studyset/useStudySetDialog';
 import { getSupabase } from '../supabaseclient';
+import { needsGuard } from '../../study-set/older/cells';
 import { cardsToCsv } from './csv';
 import { appendCards, deckName, filledCards, hasContent, newDeck, type Deck } from './deck';
-import { ImportDialog, ShortcutsDialog } from './Dialogs';
+import { ShortcutsDialog } from './Dialogs';
 import { Editor } from './Editor';
 import { Icon } from './icons';
 import { Logo } from './Logo';
 import { PrintSheets } from './PrintSheets';
-import { Study } from './Study';
+import { Study } from './Study.tsx';
+import { useStudyAs } from '../study-as/useStudyAs';
 
 interface Props {
   /** Where Sign in and Sign in to save go. */
@@ -32,10 +37,26 @@ export default function FlashcardsApp({ signInHref }: Props) {
   const [view, setView] = useState<View>('cards');
   const [deck, setDeck] = useState<Deck>(() => newDeck());
   const [menuOpen, setMenuOpen] = useState(false);
-  const [importOpen, setImportOpen] = useState(false);
+  const [live, setLive] = useAnnounce();
+  const [problem, setProblem] = useState('');
+  const [problemCount, setProblemCount] = useState(0);
+  const importButton = useRef<HTMLButtonElement>(null);
+  const importer = useStudySetDialog('flashcards', {
+    current: deck,
+    returnFocus: importButton,
+    // Added after the cards that are there. The title comes along only when this set has none.
+    onImport: (added) => {
+      const next = appendCards(deck, added.cards);
+      setDeck(deck.title.trim() ? next : { ...next, title: added.title });
+      setProblem('');
+      const count = added.cards.length;
+      setLive(`${count} ${count === 1 ? 'card' : 'cards'} imported.`);
+    },
+  }, view === 'edit');
   const [keysOpen, setKeysOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
+  const studyAs = useStudyAs(phone, menuButton, view === 'edit', () => ({ tool: 'cards', deck }));
 
   useEffect(() => watchMedia('(max-width: 39.99rem)', setPhone), []);
 
@@ -93,7 +114,8 @@ export default function FlashcardsApp({ signInHref }: Props) {
       event.preventDefault();
       closeMenu(true);
     } else if (event.key === 'Tab') {
-      closeMenu(false);
+      // Back to the button first, so Tab carries on from there and not from where the menu sat in the page.
+      closeMenu(true);
     } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       items[(at + (event.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length]?.focus();
@@ -103,37 +125,61 @@ export default function FlashcardsApp({ signInHref }: Props) {
     }
   };
 
+  const warnEmpty = () => {
+    setProblem('Add a card first.');
+    setProblemCount((n) => n + 1);
+  };
+
+  const updateDeck = useCallback((next: Deck) => {
+    setDeck(next);
+    setProblem('');
+  }, []);
+
   const exportCsv = () => {
     closeMenu(true);
-    const blob = new Blob([`﻿${cardsToCsv(cards)}`], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = fileName(deck.title);
-    document.body.append(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    if (!canUse) return warnEmpty();
+    void saveCsv(fileName(deck.title), () => (cards.some(({ front, back }) => needsGuard(front) || needsGuard(back)) ? importer.older() : `\uFEFF${cardsToCsv(cards)}`));
   };
 
   const print = () => {
     closeMenu(true);
-    if (canUse) window.print();
+    if (!canUse) {
+      warnEmpty();
+      return;
+    }
+    window.print();
+  };
+
+  const openStudyAs = () => {
+    closeMenu(true);
+    if (!canUse) {
+      warnEmpty();
+      return;
+    }
+    studyAs.open();
   };
 
   const startNew = () => {
+    studyAs.forget();
+    setProblem('');
     setDeck(newDeck());
     setView('edit');
   };
 
   const leaveEdit = () => {
     if (hasContent(deck) && !window.confirm('Discard this set? It has not been saved.')) return;
+    studyAs.forget();
+    setProblem('');
     setDeck(newDeck());
     setView('cards');
   };
 
   const study = () => {
-    if (canUse) setView('study');
+    if (!canUse) {
+      warnEmpty();
+      return;
+    }
+    setView('study');
   };
 
   if (access === 'checking') return <div className="fc-app" data-phone={phone ? '' : undefined} aria-busy="true" />;
@@ -187,7 +233,7 @@ export default function FlashcardsApp({ signInHref }: Props) {
 
   return (
     <>
-      <div className="fc-app" data-phone={phone ? '' : undefined} data-view={view} data-testid="flashcards-app">
+      <div className="fc-app" hidden={studyAs.studying} data-phone={phone ? '' : undefined} data-view={view} data-testid="flashcards-app">
         <header className="fc-bar" data-study-bar>
           {backControl}
           {phone ? null : crumbs}
@@ -216,7 +262,7 @@ export default function FlashcardsApp({ signInHref }: Props) {
           {menuOpen && view === 'edit' ? (
             <div ref={menu} className="fc-menu" role="menu" aria-label="More actions" onKeyDown={menuKeys}>
               <div className="fc-menu-title" aria-hidden="true">Export</div>
-              <button type="button" role="menuitem" className="fc-menu-item" aria-disabled={canUse ? undefined : true} onClick={() => canUse && exportCsv()}>
+              <button type="button" role="menuitem" className="fc-menu-item" aria-disabled={canUse ? undefined : true} onClick={() => void exportCsv()}>
                 <Icon name="file" />
                 CSV
               </button>
@@ -224,6 +270,11 @@ export default function FlashcardsApp({ signInHref }: Props) {
               <button type="button" role="menuitem" className="fc-menu-item" aria-disabled={canUse ? undefined : true} onClick={print}>
                 <Icon name="print" />
                 Print
+              </button>
+              <div className="fc-menu-rule" aria-hidden="true" />
+              <button type="button" role="menuitem" className="fc-menu-item" aria-disabled={canUse ? undefined : true} onClick={openStudyAs}>
+                <Icon name="shuffle" />
+                Study this set as…
               </button>
             </div>
           ) : null}
@@ -245,7 +296,8 @@ export default function FlashcardsApp({ signInHref }: Props) {
               </div>
             </div>
           ) : null}
-          {view === 'edit' ? <Editor deck={deck} onChange={setDeck} onImport={() => setImportOpen(true)} phone={phone} /> : null}
+          {view === 'edit' && problem ? <p key={problemCount} className="fc-error" role="alert" data-testid="flashcards-problem">{problem}</p> : null}
+          {view === 'edit' ? <Editor deck={deck} onChange={updateDeck} onImport={() => importer.open()} importButton={importButton} phone={phone} /> : null}
           {view === 'study' ? <Study cards={cards} /> : null}
         </div>
         {view === 'edit' && phone ? (
@@ -254,17 +306,11 @@ export default function FlashcardsApp({ signInHref }: Props) {
             {saveButton}
           </div>
         ) : null}
-        {importOpen ? (
-          <ImportDialog
-            onClose={() => setImportOpen(false)}
-            onImport={(pairs) => {
-              setDeck((current) => appendCards(current, pairs));
-              setImportOpen(false);
-            }}
-          />
-        ) : null}
+        <p className="sr-only" role="status" data-testid="flashcards-live">{live}</p>
+        {importer.node}
         {keysOpen ? <ShortcutsDialog onClose={() => setKeysOpen(false)} /> : null}
       </div>
+      {studyAs.screen}
       <PrintSheets deck={deck} />
     </>
   );

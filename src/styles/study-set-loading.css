@@ -1,0 +1,10 @@
+/* Shown while the import and export dialog downloads, before its own styles are here. Colours and sizes come from tokens.css. */
+.study-set-loading { position: fixed; inset-block-end: var(--pq-rem-6000); inset-inline: 0; z-index: var(--layer-study-dialog); width: fit-content; max-width: 100%; box-sizing: border-box; margin-inline: auto; padding: var(--pq-rem-500) var(--pq-rem-1000); border: var(--pq-px-1) solid var(--color-control); border-radius: var(--pq-radius); background: var(--color-surface); color: var(--color-ink); font-family: var(--font-body); font-size: var(--pq-rem-1000); line-height: 1.5; }
+.study-set-loading button { min-height: var(--pq-tap); padding: 0 var(--pq-rem-500); border: 0; background: transparent; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.study-set-loading button:focus-visible { outline: var(--pq-px-2) solid var(--color-focus); outline-offset: var(--pq-px-2); }
+/* On a phone a card's own buttons are at the end of its row, so this keeps to the start and is no wider than its words. */
+.study-as-loading[data-phone] { inset-inline: var(--pq-rem-500) auto; margin-inline: 0; }
+.study-as-loading[data-phone]:has(button) { padding: 0; }
+.study-crash { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--pq-rem-500); max-width: calc(100% - var(--pq-rem-1000)); }
+.study-crash p { margin: 0; }
+@media print { .study-set-loading { display: none; } }

@@ -7,6 +7,7 @@
  */
 import { useEffect, useId, useRef, useState } from 'react';
 import { Icon, TachyyyTile } from './ScratchBoardParts';
+import { fullscreenActive, fullscreenAvailable, fullscreenLabel, toggleFullscreen, watchFullscreen } from '../scripts/fullscreen';
 
 interface Props {
   /** The tools are hidden (the clean-board mode). */
@@ -18,16 +19,27 @@ interface Props {
   /** The study pages move their tachyyy button here on a phone: the stopwatch state and its toggle. */
   race?: number | null;
   toggleRace?: () => void;
+  /** The practice pages hide the bar's full-screen button on a phone, so the menu carries it (D-48). Shown only where the browser supports full screen. */
+  fullscreen?: boolean;
 }
 
 /** Dots are drawn as stroked points, so they need a heavier stroke than the line icons to read at the same weight. */
 export const MORE_WEIGHT = 4;
 
-export default function PracticeMoreMenu({ focus, toggleFocus, closeHref, closeLabel, race, toggleRace }: Props) {
+export default function PracticeMoreMenu({ focus, toggleFocus, closeHref, closeLabel, race, toggleRace, fullscreen }: Props) {
   const [open, setOpen] = useState(false);
+  const [fsAvailable, setFsAvailable] = useState(false);
+  const [fsActive, setFsActive] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const listId = useId();
+
+  useEffect(() => {
+    if (!fullscreen) return;
+    setFsAvailable(fullscreenAvailable());
+    setFsActive(fullscreenActive());
+    return watchFullscreen(setFsActive);
+  }, [fullscreen]);
 
   useEffect(() => {
     if (!open) return;
@@ -62,6 +74,16 @@ export default function PracticeMoreMenu({ focus, toggleFocus, closeHref, closeL
               <button type="button" className="mb-menu-item" aria-pressed={race !== null && race !== undefined} onClick={() => { toggleRace(); close(true); }} data-testid="practice-more-race">
                 <span className="mb-menu-tile" aria-hidden="true"><TachyyyTile /></span>
                 <span>Tachyyy mode</span>
+              </button>
+            </li>
+          ) : null}
+          {fullscreen && fsAvailable ? (
+            <li>
+              <button type="button" className="mb-menu-item" aria-pressed={fsActive} onClick={() => { void toggleFullscreen(); close(true); }} data-testid="practice-more-fullscreen">
+                <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d={fsActive ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'} />
+                </svg>
+                <span>{fullscreenLabel(fsActive)}</span>
               </button>
             </li>
           ) : null}

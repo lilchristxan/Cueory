@@ -97,7 +97,7 @@ describe('fill-in rounds', () => {
     state = nextItem(answerCurrent(state, items, 'honey'));
     state = nextItem(answerCurrent(state, items, 'blue'));
     expect(state.done).toBe(true);
-    expect(summary(state)).toBe('all 3 recalled in 2 rounds.');
+    expect(summary(state)).toBe('All 3 recalled in 2 rounds.');
   });
 
   it('keeps a close answer on the same item for another try', () => {
@@ -120,7 +120,7 @@ describe('fill-in rounds', () => {
     const state = startFillIn([]);
     expect(state.done).toBe(true);
     expect(currentIndex(state)).toBeUndefined();
-    expect(summary(state)).toBe('all 0 recalled in 0 rounds.');
+    expect(summary(state)).toBe('All 0 recalled in 0 rounds.');
   });
 });
 

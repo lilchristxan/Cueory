@@ -84,7 +84,7 @@ describe('the whole-body view', () => {
   it('loads every system together, each structure once, as a draft when any part is', () => {
     const body = wholeBody([system('a', ['x', 'y']), system('b', ['y', 'z'], 'approved')])!;
     expect(body.key).toBe(WHOLE_BODY_KEY);
-    expect(body.title).toBe('whole body');
+    expect(body.title).toBe('Whole body');
     expect(body.status).toBe('draft');
     expect(body.model.files).toEqual(['/models/anatomy/a.glb', '/models/anatomy/b.glb']);
     expect(body.structures.map((s) => s.id)).toEqual(['x', 'y', 'z']);

@@ -30,7 +30,7 @@ describe('progressView edges', () => {
     progress = withPile(progress, 'live', 'a', 'know');
     const view = progressView(progress, [{ id: 'live', title: 'live deck', cardIds: ['a', 'b'] }]);
     expect(view.decks.map((deck) => deck.id)).toEqual(['live', 'gone']);
-    expect(view.decks[1]!.title).toBe('a deck no longer on the site (gone)');
+    expect(view.decks[1]!.title).toBe('A deck no longer on the site (gone)');
     expect(view.overall).toEqual({ know: 1, learning: 0, notStarted: 1, total: 2 });
   });
 
@@ -55,12 +55,12 @@ describe('progressView edges', () => {
 describe('examCountdown edges', () => {
   it('uses singular wording for one day', () => {
     expect(examCountdown('2026-06-02', '2026-06-01')).toBe('1 day until your exam.');
-    expect(examCountdown('2026-06-01', '2026-06-02')).toBe('that exam date was 1 day ago.');
+    expect(examCountdown('2026-06-01', '2026-06-02')).toBe('That exam date was 1 day ago.');
   });
 
   it('uses plural wording for many days', () => {
     expect(examCountdown('2026-06-11', '2026-06-01')).toBe('10 days until your exam.');
-    expect(examCountdown('2026-05-22', '2026-06-01')).toBe('that exam date was 10 days ago.');
+    expect(examCountdown('2026-05-22', '2026-06-01')).toBe('That exam date was 10 days ago.');
   });
 
   it('counts across a year boundary', () => {

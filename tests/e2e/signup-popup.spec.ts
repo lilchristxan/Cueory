@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { kitLandingUrl, newsletter, signupState } from '../../src/config/site';
 import { SIGNUP_POPUP_STORAGE_KEY } from '../../src/scripts/signuppopup';
 import { isDesktopOfEachEngine } from './projects';
-import { markGameRulesSeen } from './clock';
+import { keepSkyStill, markGameRulesSeen } from './clock';
 
 test.beforeEach(async ({ page }) => { await markGameRulesSeen(page); });
 
@@ -28,6 +28,7 @@ const START = Date.parse('2026-11-17T12:00:00Z');
  * moves only when the test runs the clock (the same fix as promo.spec.ts, #895).
  */
 async function openAt(page: Page, path: string, options: { seenAgo?: number; promoDue?: boolean; paused?: boolean } = {}) {
+  await keepSkyStill(page);
   await page.clock.install({ time: new Date(START) });
   // Before any page has loaded there are no timers yet, so stopping the clock here skips nothing.
   if (options.paused) await page.clock.pauseAt(new Date(START + 1_000));

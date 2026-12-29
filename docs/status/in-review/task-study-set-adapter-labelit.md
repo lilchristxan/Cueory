@@ -1,0 +1,1 @@
+status: Label it adapter (plan P7a): `src/study-set/adapters/labelit.ts` turns Label it content files, lesson board pictures and the editor's shapes into study set items and back, and names anything that cannot move. Pictures are kept by address only. Not connected to a screen yet.

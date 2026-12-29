@@ -9,6 +9,7 @@ import {
   attachResumeLifecycle, clearResume, readResume, saveResume, type ResumeAnswer, type ResumeDraft,
 } from '../scripts/resume';
 import ResumePrompt from './ResumePrompt';
+import CardKeysDialog from './CardKeysDialog';
 import {
   back,
   counts,
@@ -160,19 +161,6 @@ const roundButton = 'icon-tip-host press inline-flex size-13 shrink-0 items-cent
 const bareButton = 'icon-tip-host press relative inline-flex size-13 shrink-0 items-center justify-center rounded-pill text-ink has-checked:bg-surface has-disabled:opacity-40';
 const flipButton = 'icon-tip-host press inline-flex size-16 shrink-0 items-center justify-center rounded-pill bg-button text-on-button hover:bg-button-hover';
 
-function CloseIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
-      <path d="M6 6l12 12M18 6 6 18" />
-    </svg>
-  );
-}
-
-/** One key in the shortcuts hint. */
-function Key({ children }: { children: string }) {
-  return <kbd className="rounded-sm border border-line bg-surface px-1.5 font-body text-ink">{children}</kbd>;
-}
-
 /**
  * Flashcards: show the answer, then sort the card into "Know it" or "Still learning". When a round is done, the next
  * round is just the "Still learning" pile. Shuffle and "Only starred cards" sit above the card, stars beside it.
@@ -198,7 +186,7 @@ export default function CardDeck({ deckId, cards, page = RESUME_PAGE }: Props) {
   });
   // Study actions move keyboard focus to the card; changing an option doesn't.
   const [focusRequest, setFocusRequest] = useState(0);
-  const [keysHint, setKeysHint] = useState(true);
+  const [keysOpen, setKeysOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const faceRef = useRef<HTMLDivElement>(null);
   const fillRef = useRef<HTMLDivElement>(null);
@@ -311,12 +299,18 @@ export default function CardDeck({ deckId, cards, page = RESUME_PAGE }: Props) {
   // Keyboard shortcuts (cardkeys.ts). The listener is added once and always calls this render's handler, so it never
   // acts on an old card. Keys pressed in the header, footer or an open dialog belong to them, not to the deck.
   const onShortcut = (e: KeyboardEvent) => {
-    if (e.defaultPrevented || isRoundOver(state)) return;
+    if (e.defaultPrevented || keysOpen) return;
     const target = e.target;
     const inDeck = target === document.body || (target instanceof Node && !!rootRef.current?.contains(target));
     if (!inDeck) return;
     const action = cardKeyAction(e);
     if (!action) return;
+    if (action === 'help') {
+      e.preventDefault();
+      setKeysOpen(true);
+      return;
+    }
+    if (isRoundOver(state)) return;
     switch (action) {
       case 'flip':
         e.preventDefault();
@@ -482,6 +476,7 @@ export default function CardDeck({ deckId, cards, page = RESUME_PAGE }: Props) {
           </button>
         </div>
       </div>
+      {keysOpen && <CardKeysDialog onClose={() => setKeysOpen(false)} />}
       </>
     );
   }
@@ -605,31 +600,8 @@ export default function CardDeck({ deckId, cards, page = RESUME_PAGE }: Props) {
         {starredToggle}
       </div>
 
-      <div className="mt-section pt-section" />
-      {keysHint && (
-        <div className="mt-stack flex items-center gap-3 text-sm text-ink-soft" data-testid="card-keys">
-          <p className="min-w-0 flex-1">
-            Keys: <Key>Space</Key> flip · <Key>←</Key> <Key>→</Key> move · <Key>1</Key> know it · <Key>2</Key> still
-            learning · <Key>S</Key> star
-          </p>
-          <button
-            type="button"
-            aria-label="Hide the keys hint"
-            onClick={() => {
-              setKeysHint(false);
-              faceRef.current?.focus();
-            }}
-            className="inline-flex min-h-(--tap-min) min-w-(--tap-min) shrink-0 items-center justify-center rounded-pill text-ink-soft hover:text-ink"
-          >
-            <CloseIcon />
-          </button>
-        </div>
-      )}
-
-      <p className="mt-section text-sm text-ink-soft">
-        Your piles and stars are saved in this browser only. <a href="/progress">See or clear them</a>.
-      </p>
     </div>
+    {keysOpen && <CardKeysDialog onClose={() => setKeysOpen(false)} />}
     </>
   );
 }

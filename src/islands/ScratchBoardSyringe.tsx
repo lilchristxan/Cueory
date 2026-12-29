@@ -92,27 +92,27 @@ export default function ScratchBoardSyringe({ problem: p, nav, worked }: Activit
       trail={p.trail}
       speech={speech}
       questionKey={`${p.id}:${round}`}
-      primary={{ label: 'check my dose', icon: 'check', onClick: () => setChecked(true) }}
-      afterPrimary={<IconButton icon="arrow" label="next question" variant="ghost" onClick={() => { setRound((n) => n + 1); setV(p.startV); setChecked(false); }} testId="next" />}
+      primary={{ label: 'Check my dose', icon: 'check', onClick: () => setChecked(true) }}
+      afterPrimary={<IconButton icon="arrow" label="Next question" variant="ghost" onClick={() => { setRound((n) => n + 1); setV(p.startV); setChecked(false); }} testId="next" />}
     >
       <OrderCard rows={p.order} side={side} />
       <div className="mb-stagebox">
         <div className="mb-reading-row">
-          <label htmlFor={sliderId} className="mb-lab">pull the plunger</label>
+          <label htmlFor={sliderId} className="mb-lab">Pull the plunger</label>
           <output className="mb-reading" data-testid="syringe-reading">{readingText(v)}<small> mL</small></output>
         </div>
         <SyringeDrawing v={v} />
         <div className="mb-slide">
-          <IconButton icon="minus" label="a little less" onClick={() => set(v - 1)} testId="syringe-less" />
+          <IconButton icon="minus" label="A little less" onClick={() => set(v - 1)} testId="syringe-less" />
           <input id={sliderId} className="mb-range" type="range" min={0} max={100} step={1} value={v} onChange={(e) => set(Number(e.target.value))} aria-valuetext={`${readingText(v)} mL`} data-testid="plunger" />
-          <IconButton icon="plus" label="a little more" onClick={() => set(v + 1)} testId="syringe-more" />
+          <IconButton icon="plus" label="A little more" onClick={() => set(v + 1)} testId="syringe-more" />
         </div>
       </div>
       <CueLine setup={p.setup} open={worked} />
       <div className="mb-feedslot" data-testid="syringe-feed">
         {result === 'idle' ? <Feedback tone="info">{p.idle}</Feedback> : null}
         {result === 'right' ? <Feedback tone="good" testId="syringe-result"><Rich text={p.feedRight} /></Feedback> : null}
-        {result === 'more' || result === 'less' ? <Feedback tone="bad" testId="syringe-result"><strong>not yet.</strong> {syringeHint(result)}</Feedback> : null}
+        {result === 'more' || result === 'less' ? <Feedback tone="bad" testId="syringe-result"><strong>Not yet.</strong> {syringeHint(result)}</Feedback> : null}
       </div>
     </ScratchBoard>
   );
@@ -122,7 +122,7 @@ function CueLine({ setup, open: start }: { setup: string; open: boolean }) {
   const [open, setOpen] = useState(start);
   return (
     <div className="mb-cue">
-      <IconButton icon="cue" label={open ? 'hide the cue' : 'show a cue'} pressed={open} onClick={() => setOpen((o) => !o)} testId="cue" />
+      <IconButton icon="cue" label={open ? 'Hide the cue' : 'Show a cue'} pressed={open} onClick={() => setOpen((o) => !o)} testId="cue" />
       {open ? <span className="mb-cue-line" data-testid="cue-line">{setup}</span> : null}
     </div>
   );

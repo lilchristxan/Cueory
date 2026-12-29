@@ -1,0 +1,66 @@
+{
+  "format": "cueory-study-set",
+  "version": 1,
+  "id": "set-pairs-sheets",
+  "title": "New set",
+  "description": "",
+  "language": "en",
+  "created": "2026-12-24T00:00:00Z",
+  "updated": "2026-12-24T00:00:00Z",
+  "author": {
+    "name": "",
+    "origin": "user"
+  },
+  "sample": false,
+  "scope": {
+    "course": "",
+    "module": "",
+    "objectives": []
+  },
+  "tags": [],
+  "sources": [],
+  "assets": [],
+  "items": [
+    {
+      "id": "row-2",
+      "kind": "sort",
+      "status": "draft",
+      "created": "2026-12-24T00:00:00Z",
+      "updated": "2026-12-24T00:00:00Z",
+      "tags": [],
+      "sourceIds": [],
+      "groups": [
+        {
+          "id": "group-1",
+          "name": "tools"
+        },
+        {
+          "id": "group-2",
+          "name": "food"
+        }
+      ],
+      "entries": [
+        {
+          "id": "entry-1",
+          "text": "whisk",
+          "group": "group-1"
+        },
+        {
+          "id": "entry-2",
+          "text": "flour",
+          "group": "group-2"
+        },
+        {
+          "id": "entry-3",
+          "text": "ladle",
+          "group": "group-1"
+        },
+        {
+          "id": "entry-4",
+          "text": "eggs",
+          "group": "group-2"
+        }
+      ]
+    }
+  ]
+}

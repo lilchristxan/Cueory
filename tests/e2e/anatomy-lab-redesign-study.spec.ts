@@ -27,8 +27,8 @@ const feedback = (page: Page) => page.getByTestId('anatomy-study-feedback');
 async function begin(page: Page, mode: 'learn it' | 'test it') {
   await page.getByRole('region', { name: 'structures' }).getByRole('button', { name: 'fixture cube A', exact: true }).click();
   await expect(entry(page)).toBeVisible();
-  await entry(page).getByRole('button', { name: mode, exact: true }).click();
-  await entry(page).getByRole('button', { name: /^begin/ }).click();
+  await entry(page).getByRole('button', { name: mode[0]!.toUpperCase() + mode.slice(1), exact: true }).click();
+  await entry(page).getByRole('button', { name: /^Begin/ }).click();
 }
 
 async function noSidewaysScroll(page: Page) {

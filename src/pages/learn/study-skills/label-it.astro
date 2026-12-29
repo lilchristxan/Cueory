@@ -13,7 +13,7 @@ const signInHref = accountsOn ? '/signin?next=%2Flearn%2Fstudy-skills%2Flabel-it
 ---
 
 {hold ? <LessonComingSoon /> : (
-<Layout title="Label it: Lesson 1" description="Cover parts of a picture and test yourself on them, for lesson 1 of how to study for nursing school." variant="study" bareHeader wide promo={false} accountsOff={!accountsOn}>
+<Layout title="Label it: Lesson 1" description="Cover parts of a picture and test yourself on them for Lesson 1 of How to Study for Nursing School." variant="study" bareHeader wide promo={false} accountsOff={!accountsOn}>
   <h1 class="sr-only">Label it</h1>
   {/* client:only, and only the file's address as a prop: the labels load after the page, never in its HTML. */}
   <LabelItApp client:only="react" src="/learn/study-skills/label-it/study-skills-01.json" signInHref={signInHref} />

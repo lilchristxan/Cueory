@@ -60,10 +60,10 @@ const phone = platterSpots(count, 0, 'phone');
             <button
               type="button"
               class="platter-vial"
-              aria-label={index === 0 ? `${mode.name}: ${link ? 'open' : 'coming soon'}` : `show ${mode.name}`}
+              aria-label={index === 0 ? `${mode.vialLabel ?? mode.name}: ${link ? 'open' : 'coming soon'}` : `show ${mode.vialLabel ?? mode.name}`}
               tabindex={index === 0 ? 0 : -1}
               data-platter-vial
-              data-name={mode.name}
+              data-name={mode.vialLabel ?? mode.name}
               data-href={link?.href}
               data-offset={w.offset}
               data-hide-phone={p.shown ? undefined : ''}
@@ -83,7 +83,7 @@ const phone = platterSpots(count, 0, 'phone');
               />
               <span class="platter-label" aria-hidden="true">
                 <span class="platter-kicker">study method:</span>
-                <span class="platter-name">{mode.name}</span>
+                <span class="platter-name">{mode.vialLabel ?? mode.name}</span>
                 <span class="platter-meta"><span>time</span><span>{shortTime(mode.time)}</span></span>
                 {/* The 960 file, not the 480 one: the header's hidden day logo requests the 480 file, so it would look already loaded (home-hero-logo-lazy.spec.ts). */}
                 <img

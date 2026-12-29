@@ -24,9 +24,9 @@ const ready = systems.length > 0;
 const modelBytes = modelBytesFor(systems, new URL('../../public/', import.meta.url));
 ---
 
-<Layout title="anatomy lab" description="Learn body structures by name in a 3D anatomy lab, with a plain text list for devices that cannot run 3D or JavaScript." variant="study" noindex={!ready}>
+<Layout title="Anatomy lab" description="Learn body structures by name in a 3D anatomy lab, with a plain text list for devices that cannot run 3D or JavaScript." variant="study" noindex={!ready}>
   <div class="mx-auto max-w-page space-y-8 pt-8 pb-section">
-    <h1 class="sr-only">anatomy lab</h1>
+    <h1 class="sr-only">Anatomy lab</h1>
     {
       ready ? (
         <>
@@ -39,14 +39,14 @@ const modelBytes = modelBytesFor(systems, new URL('../../public/', import.meta.u
           />
           <noscript>
             <div class="space-y-4 rounded-lg border border-line p-4 text-ink">
-              <p>the 3D anatomy lab needs JavaScript. You can study every approved structure in words below.</p>
+              <p>The 3D anatomy lab needs JavaScript. You can study every approved structure in words below.</p>
               <AnatomyPublicText systems={systems} />
             </div>
           </noscript>
         </>
       ) : (
         <div class="rounded-lg border border-line p-4 text-ink">
-          <p>the anatomy lab is coming soon.</p>
+          <p>The anatomy lab is coming soon.</p>
           <SupportLine class="mt-2" />
         </div>
       )

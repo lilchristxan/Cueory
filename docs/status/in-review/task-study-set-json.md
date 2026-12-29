@@ -1,0 +1,1 @@
+status: Study set JSON file (#1605, plan P3): `src/study-set/json.ts` writes a set in one canonical form, reads it back exactly, refuses files from a newer version with a plain message, and keeps unknown kinds and fields. The migration chain is empty while version 1 is the only version.

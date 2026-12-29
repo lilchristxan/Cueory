@@ -1,0 +1,1 @@
+status: Study this set as (plan P10): the cards, practice quiz and fill-in builders open the set in the other tools (cards, learn, practice quiz, fill-in, organizer) after showing what carries over, what was filled in and what stays behind. Nothing is stored or sent.

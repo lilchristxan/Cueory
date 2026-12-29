@@ -2,7 +2,7 @@
 
 This is the acceptance checklist for the anatomy models (Task 177) and interactive lab (Task 178). It is **not** approval to publish. The lab is a draft until its source data, interaction, accessibility and release gates are checked by a human.
 
-The product plan and source restrictions remain in [VISUALS.md](VISUALS.md). The current implementation and its open review are in [PR #290](https://github.com/lilchristxan/Cueory/pull/290).
+The product plan and source restrictions remain in [VISUALS.md](VISUALS.md). The lab first merged in [PR #290](https://github.com/lilchristxan/Cueory/pull/290); later changes arrive in follow-up Task 178 pull requests (see [docs/STATUS.md](STATUS.md) and `docs/status/in-review/`).
 
 ## Release rule
 
@@ -22,7 +22,7 @@ The product plan and source restrictions remain in [VISUALS.md](VISUALS.md). The
 | Preview transparency | A staging or explicitly opted-in local preview marks draft models as drafts. | Preview screenshot and build variables |
 | Human content sign-off | Every model and its source names are reviewed before changing its status to `approved`. | Review sheet and explicit approval, not just a test result |
 
-The code paths to check are `src/visuals/prunedrafts.ts`, `src/islands/anatomylab.ts` and `src/pages/preview/anatomy-lab.astro`. The test fixture is not anatomy and must never be labeled as real anatomy.
+The code paths to check are `src/visuals/prunedrafts.ts`, `src/islands/anatomylab.ts`, `src/pages/preview/anatomy-lab.astro` and `src/pages/anatomy.astro`. The test fixture is not anatomy and must never be labeled as real anatomy.
 
 ## 2. Student flows
 
@@ -63,7 +63,7 @@ Do not mark these as passed merely because an existing fixture test succeeds. Ne
 | No JavaScript or WebGL | A meaningful fallback is shown. Failed 3D initialization must not hide the available study text. |
 | Single-system budget | Each published model stays within 3 MB and 150,000 triangles, as defined in `src/islands/bodyviewer-logic.ts`. |
 | Whole-body budget | Only the outer layer loads initially. Test a full **show all** on a mid-range phone before accepting its cumulative size and triangle cost. |
-| Browser coverage | Chromium phone, tablet and desktop. Include WebKit and Firefox at the release gate when supported by the repository configuration. |
+| Browser coverage | Chromium phone, tablet and desktop, plus WebKit (phone and desktop) and Firefox (desktop) at the release gate (`ALL_ENGINES=1` in `playwright.config.ts`). |
 
 ## 4. Verification and handoff
 

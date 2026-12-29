@@ -2,7 +2,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import data from '../../content/breaks/ideas.json';
-import BreakDrum from '../../src/islands/BreakDrum';
+import BreakDrum from '../../src/islands/BreakDrum.tsx';
 import { MAX_IDEA_CHARACTERS, parseIdeas } from '../../src/islands/breakideas';
 
 describe('held break-idea sample content', () => {

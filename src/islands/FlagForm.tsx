@@ -108,7 +108,7 @@ function ReportForm({ page, itemId, itemVersionId, signedIn, send, onOpen, varia
   // The page's own flag links (data-game-flag) report whether the form is open.
   useEffect(() => {
     if (!icon) return;
-    for (const link of document.querySelectorAll('a[data-game-flag]')) {
+    for (const link of document.querySelectorAll('[data-game-flag]')) {
       link.setAttribute('aria-expanded', open ? 'true' : 'false');
       link.setAttribute('aria-controls', dialogId);
     }
@@ -117,7 +117,7 @@ function ReportForm({ page, itemId, itemVersionId, signedIn, send, onOpen, varia
     if (!icon) return;
     const openFromGame = (event: MouseEvent) => {
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[data-game-flag]') : null;
+      const link = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-game-flag]') : null;
       if (!link) return;
       event.preventDefault();
       // A second press on the same flag closes the form without sending anything.
