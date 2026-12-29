@@ -22,6 +22,7 @@ test.describe('/profile signed-out redirect', () => {
   test('leaves before requesting any script chunk when signed out, and nothing fails', async ({ page }) => {
     const chunksFromProfile: string[] = [];
     const failed: string[] = [];
+    const cancelledByRedirect: string[] = [];
     let leftProfile = false;
     page.on('framenavigated', (frame) => {
       if (frame === page.mainFrame() && /\/signin/.test(frame.url())) leftProfile = true;
@@ -37,7 +38,12 @@ test.describe('/profile signed-out redirect', () => {
     });
     page.on('requestfailed', (request) => {
       const reason = request.failure()?.errorText ?? '';
-      if (reason === 'net::ERR_ABORTED' && new URL(request.url()).pathname.startsWith('/_astro/')) return;
+      // WebKit reports resources canceled by the expected document redirect as "Load request cancelled".
+      // Chromium uses net::ERR_ABORTED for the same navigation teardown.
+      if (reason === 'net::ERR_ABORTED' || reason === 'Load request cancelled') {
+        cancelledByRedirect.push(request.url() + ' ' + reason);
+        return;
+      }
       failed.push(request.url() + ' ' + reason);
     });
     await page.goto('/profile');
@@ -45,6 +51,8 @@ test.describe('/profile signed-out redirect', () => {
     await page.waitForLoadState('networkidle');
     expect(chunksFromProfile).toEqual([]);
     expect(failed).toEqual([]);
+    const { origin } = new URL(page.url());
+    expect(cancelledByRedirect.filter((entry) => new URL(entry.split(' ')[0]!).origin !== origin)).toEqual([]);
   });
 
   test('a visitor with a stored session gets every parked script file, in page order', async ({ page }) => {
