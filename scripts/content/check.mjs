@@ -96,7 +96,7 @@ for (const { file, base } of files) {
       otherChecked++;
       const messages = await schemaMessages(owner.collection, data);
       if (messages.length) results.push({ file, findings: messages.map((message) => ({ severity: 'problem', rule: 'file-format', message: `${message}.` })) });
-    } else if (files.length === 1) {
+    } else if (files.length === 1 && !relativePath.split(/[\\/]/).slice(0, -1).some((folder) => Object.hasOwn(puzzles.NOT_PUZZLE_FOLDERS, folder.toLowerCase()))) {
       results.push({ file, findings: [{ severity: 'problem', rule: 'not-a-puzzle', message: 'this doesn\'t look like a pillo, crossword, word path or sudoku file. Put it in a folder named after its game (pulse, cueword, suture or sudoku), or compare it with the examples in docs/CONTENT-HANDOFF.md.' }] });
     } else {
       skipped++;

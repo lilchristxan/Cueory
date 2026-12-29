@@ -13,7 +13,8 @@
 import { localDay } from './gameresults';
 import { dayNumber } from './pulse';
 import type { DayTheme } from './puzzlefeed';
-import { supabaseSettings, type SupabaseEnabled } from './supabaseenv';
+import { publicSupabase as settings } from './supabaseclient';
+import type { SupabaseEnabled } from './supabaseenv';
 
 /** What a page asks for: one game's puzzle with the day's theme, or the theme alone. */
 export type DayFeed = 'pulse' | 'cueword' | 'suture' | 'hello-cards' | 'theme';
@@ -24,11 +25,6 @@ interface Today {
   puzzles: readonly { day: number }[];
 }
 const SAMPLE_DAY: Today = { puzzles: [] };
-
-const settings = supabaseSettings({
-  PUBLIC_SUPABASE_URL: import.meta.env.PUBLIC_SUPABASE_URL,
-  PUBLIC_SUPABASE_PUBLISHABLE_KEY: import.meta.env.PUBLIC_SUPABASE_PUBLISHABLE_KEY,
-});
 
 /** Whether this page has a database to ask, and may ask it. */
 export const hasDayPuzzles = (): boolean =>

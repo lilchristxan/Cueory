@@ -142,3 +142,13 @@ describe('content:load', { timeout: 60_000 }, () => {
     for (const wrong of [cli(), cli(folder, '--force'), cli(join(folder, 'missing'))]) expect(wrong.status).toBe(2);
   });
 });
+
+describe('content:load with one file', { timeout: 60_000 }, () => {
+  it('loads a folder that holds only a theme, or only a day of hello cards', async () => {
+    for (const keep of ['themes', 'hello-cards']) {
+      for (const other of ['themes', 'pulse', 'cueword', 'suture', 'hello-cards'].filter((name) => name !== keep)) rmSync(join(folder, 'games', other), { recursive: true, force: true });
+      expect(await loader([folder], staging)).toMatchObject({ code: 0, text: expect.stringContaining('rows: 1, days: 1, approved: 1.') });
+      put('hello-cards/2026-12-29.json', { status: 'approved', starters: [{ id: 'patient-2026-12-29', category: 'patients', depth: 'small', text: 'A stand-in question?' }] });
+    }
+  });
+});

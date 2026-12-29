@@ -190,7 +190,9 @@ describe("the day's theme", () => {
 
   it('leaves the line hidden on a day without one, and without a database', async () => {
     // (the stand-in page here has a line either way: these two are about the answer and the settings)
-    for (const day of [await build(json([])), await build(json([theme]), {})]) {
+    const today = row('theme', theme.puzzle, new Date().toLocaleDateString('en-CA'));
+    for (const make of [() => build(json([])), () => build(json([today]), {})]) {
+      const day = await make();
       const hidden = line('theme');
       await day.showDayTheme(page(hidden));
       expect(hidden).toEqual(line('theme'));

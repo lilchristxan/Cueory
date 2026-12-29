@@ -1,6 +1,8 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import type { ComponentType } from 'react';
+import { dayPuzzles } from './dailypuzzle';
+import { localDay } from './gameresults';
 import { dayNumber, puzzleForDay } from './pulse';
 import { boardPuzzles, type SuturePathPuzzle, type WordPathPuzzle } from './suturepath';
 import { useGamePrint } from './usegameprint';
@@ -22,6 +24,7 @@ const today = (puzzles: WordPathPuzzle[], now: Date): SuturePathPuzzle | undefin
  */
 export default function PicclinePrint({ puzzles }: Props) {
   const [puzzle, setPuzzle] = useState(() => today(puzzles, new Date()));
+  const [opened] = useState(() => localDay(new Date()));
   const [answers, setAnswers] = useState(false);
   // The board's drawing loads just after the page does (it is not part of the page's first load).
   const [Board, setBoardView] = useState<ComponentType<{ puzzle: SuturePathPuzzle }> | null>(null);
@@ -44,10 +47,12 @@ export default function PicclinePrint({ puzzles }: Props) {
     forfeitTries: 0,
     prepare: async (now, withAnswers) => {
       const [{ AnswersPage }, { BoardPage }] = await Promise.all([import('./PicclineAnswers'), import('./PicclineSheetParts')]);
+      // The list is the day's the page opened on. Past midnight, ask for the new day's board before printing it.
+      const list = localDay(now) === opened ? puzzles : await dayPuzzles('suture', puzzles, now);
       flushSync(() => {
         setBoardView(() => BoardPage);
         setAnswersView(() => AnswersPage);
-        setPuzzle(today(puzzles, now));
+        setPuzzle(today(list, now));
         setAnswers(withAnswers);
       });
     },
