@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { acceptPuzzle, loadTodayPuzzle, selectTodayPuzzle, type GameId } from '../../src/islands/puzzlefeed';
+import { acceptPuzzle, acceptTheme, loadTodayPuzzle, selectTodayPuzzle, type GameId } from '../../src/islands/puzzlefeed';
 
 const TODAY = '2026-03-10';
 const pulse = (changes: Record<string, unknown> = {}) => ({ game: 'pulse', date: TODAY, puzzle: { word: 'abcde', cue: 'a sample cue' }, ...changes });
@@ -25,8 +25,8 @@ describe('accept puzzle edges', () => {
     expect(acceptPuzzle(pulse({ date: new String(TODAY) }), TODAY).ok).toBe(false);
     expect(acceptPuzzle(pulse({ date: 20260310 }), TODAY).ok).toBe(false);
   });
-  it('lists the four games in the unknown-game message', () => {
-    expect(message(acceptPuzzle(pulse({ game: 'sudoku' }), TODAY))).toBe('game must be one of: pulse, cueword, triage, suture.');
+  it('lists the games in the unknown-game message', () => {
+    expect(message(acceptPuzzle(pulse({ game: 'sudoku' }), TODAY))).toBe('game must be one of: pulse, cueword, triage, suture, hello-cards.');
   });
   it.each(['Pulse', 'pulse ', 'constructor', '__proto__', 'toString'])('refuses game name %j', (game) => {
     expect(acceptPuzzle(pulse({ game }), TODAY).ok).toBe(false);
@@ -87,6 +87,40 @@ describe('triage puzzle edges', () => {
     result.puzzle.groups[0]!.terms.push('extra');
     result.puzzle.groups[0]!.name = 'changed';
     expect(payload.puzzle).toEqual(triagePuzzle);
+  });
+});
+
+describe('hello cards of the day', () => {
+  const starter = { id: 'patient-2026-03-10', category: 'patients', depth: 'small', text: 'A sample question?' };
+  const hello = (starters: unknown) => ({ game: 'hello-cards', date: TODAY, puzzle: { status: 'approved', starters } });
+
+  it('accepts a few starters and keeps only their own fields', () => {
+    const result = acceptPuzzle(hello([{ ...starter, extra: 'dropped' }]), TODAY);
+    expect(result).toEqual({ ok: true, game: 'hello-cards', puzzle: { starters: [starter] } });
+  });
+  it.each([
+    [undefined], [[]], [Array.from({ length: 21 }, (_, i) => ({ ...starter, id: `patient-${i}` }))], [[starter, starter]], [['text']],
+    [[{ ...starter, id: 'Patient 1' }]], [[{ ...starter, category: 'nurses' }]], [[{ ...starter, depth: 'medium' }]],
+    [[{ ...starter, text: 'Not a question.' }]], [[{ ...starter, text: 'see https://example.com?' }]], [[{ ...starter, text: `${'a'.repeat(140)}?` }]],
+  ])('refuses starters %#', (starters) => {
+    expect(acceptPuzzle(hello(starters), TODAY).ok).toBe(false);
+  });
+});
+
+describe('the day\'s theme', () => {
+  const themed = (puzzle: unknown, date = TODAY) => ({ game: 'theme', date, puzzle });
+
+  it('keeps the name and the occasion, and nothing else', () => {
+    expect(acceptTheme(themed({ status: 'approved', theme: ' sample theme ', occasion: 'a sample day', sudoku: 'dropped' }), TODAY))
+      .toEqual({ theme: 'sample theme', occasion: 'a sample day' });
+    expect(acceptTheme(themed({ theme: 'sample theme' }), TODAY)).toEqual({ theme: 'sample theme' });
+  });
+  it.each([
+    [themed({ theme: 'sample theme' }, '2026-03-11')], [pulse()], [null], [themed('text')], [themed({})], [themed({ theme: '  ' })],
+    [themed({ theme: 'a'.repeat(41) })], [themed({ theme: 'two\nlines' })], [themed({ theme: 'sample theme', occasion: '' })],
+    [themed({ theme: 'sample theme', occasion: 'a'.repeat(61) })],
+  ])('has no theme in payload %#', (payload) => {
+    expect(acceptTheme(payload, TODAY)).toBeUndefined();
   });
 });
 

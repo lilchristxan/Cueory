@@ -17,6 +17,8 @@ export interface HelloStarter {
   category: HelloCategory;
   depth: HelloDepth;
   text: string;
+  /** Only on the cards made for one day (dailypuzzle.ts): that day, counted like dayIndex. */
+  day?: number;
 }
 
 /** What the category buttons say, and the plain line that goes with each. */
@@ -61,6 +63,9 @@ export function nextStarter(
     used = [];
     fresh = pool.length > 1 ? pool.filter((starter) => starter.id !== lastId) : [...pool];
   }
+  // The cards made for today come up before the standing pile.
+  const own = fresh.filter((starter) => starter.day !== undefined);
+  if (own.length > 0) fresh = own;
   const draw = random();
   if (!Number.isFinite(draw) || draw < 0 || draw >= 1) throw new Error('random must return a number from 0 up to 1.');
   const starter = fresh[Math.floor(draw * fresh.length)]!;
@@ -82,13 +87,16 @@ export function dayIndex(date: Date): number {
  * The prompt of the day: the same card for everyone on the same calendar date, worked out from the date alone (no
  * server, no account, nothing stored). Days go round the categories in turn, then through each category's cards in id
  * order. With a depth, only that depth's cards are used (the page shows the prompt for the chosen depth). Empty categories are skipped; with no starters at all there is no prompt.
+ * On a day with cards of its own (`day`), the prompt is one of those.
  */
 export function promptOfTheDay(starters: readonly HelloStarter[], date: Date, depth?: HelloDepth): HelloStarter | null {
+  const day = dayIndex(date);
+  const own = startersFor(starters, 'all', depth).filter((starter) => starter.day === day);
+  const pool = own.length > 0 ? own : starters.filter((starter) => starter.day === undefined);
   const piles = HELLO_CATEGORIES.map((category) =>
-    startersFor(starters, category, depth).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
+    startersFor(pool, category, depth).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
   ).filter((pile) => pile.length > 0);
   if (piles.length === 0) return null;
-  const day = dayIndex(date);
   const mod = (n: number, m: number) => ((n % m) + m) % m;
   const pile = piles[mod(day, piles.length)]!;
   const starter = pile[mod(Math.floor(day / piles.length), pile.length)]!;

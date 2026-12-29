@@ -1,4 +1,5 @@
 import PrintWarning from './PrintWarning';
+import { dayPuzzles } from './dailypuzzle';
 import { loadStats, localDay } from './gameresults';
 import { useGamePrint } from './usegameprint';
 import { browserStorage } from '../scripts/storage';
@@ -17,8 +18,8 @@ export default function VialoPrint({ puzzles }: Props) {
   const print = useGamePrint({
     game: 'vialo',
     forfeitTries: GUESSES,
-    prepare: (now) => {
-      const keeper = keeperFor(puzzles, loadStats(browserStorage(), localDay(now)), now);
+    prepare: async (now) => {
+      const keeper = keeperFor(await dayPuzzles('pulse', puzzles, now), loadStats(browserStorage(), localDay(now)), now);
       if (keeper) fillKeeper(keeper);
     },
     release: clearKeeper,

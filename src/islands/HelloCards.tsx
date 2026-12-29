@@ -16,15 +16,22 @@ import {
   startersFor,
   type HelloStarter,
 } from './hello-cards';
+import { useDayPuzzles } from './usedaypuzzles';
 
 const faceClass =
   'col-start-1 row-start-1 flex min-h-96 min-w-0 flex-col items-center justify-center rounded-xl border border-line bg-page px-6 py-10 text-center shadow-card sm:px-10';
+
+/** The standing pile, with the cards made for today on top when this build has a database to ask. */
+export default function HelloCards({ starters }: { starters: HelloStarter[] }) {
+  const today = useDayPuzzles('hello-cards', starters);
+  return today ? <HelloDeck starters={today} /> : null;
+}
 
 /**
  * Flip-the-card conversation starters. The card is one real button: tap, click, Enter or Space turns it over
  * (aria-pressed says which side shows). Choices stay in memory only; nothing is scored, saved or sent.
  */
-export default function HelloCards({ starters }: { starters: readonly HelloStarter[] }) {
+function HelloDeck({ starters }: { starters: readonly HelloStarter[] }) {
   const [depth, setDepth] = useState<HelloDepth>('small');
   const [current, setCurrent] = useState<HelloStarter | null>(null);
   const [seen, setSeen] = useState<string[]>([]);

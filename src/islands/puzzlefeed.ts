@@ -6,10 +6,11 @@
  * the real protection is the server or CDN never sending tomorrow's answer before its day (D-61).
  */
 import { parsePuzzle as parseCueword, type CuewordPuzzle } from './cueword';
+import { HELLO_DEPTHS, isHelloCategory, type HelloDepth, type HelloStarter } from './hello-cards';
 import { parseWordPath as parseSuture, type WordPathPuzzle } from './suturepath';
 import type { TriagePuzzle } from './triage';
 
-const GAME_IDS = ['pulse', 'cueword', 'triage', 'suture'] as const;
+const GAME_IDS = ['pulse', 'cueword', 'triage', 'suture', 'hello-cards'] as const;
 export type GameId = typeof GAME_IDS[number];
 
 /** The accepted shape of a pulse puzzle. */
@@ -18,11 +19,23 @@ export interface PulsePuzzle {
   cue: string;
 }
 
+/** The day's own hello cards: a few themed starters that come up before the standing pile. */
+export interface HelloDay {
+  starters: HelloStarter[];
+}
+
+/** The day's theme, shared by every game: its name and, on some days, what the day marks. */
+export interface DayTheme {
+  theme: string;
+  occasion?: string;
+}
+
 export type AcceptResult =
   | { ok: true; game: 'pulse'; puzzle: PulsePuzzle }
   | { ok: true; game: 'cueword'; puzzle: CuewordPuzzle }
   | { ok: true; game: 'triage'; puzzle: TriagePuzzle }
   | { ok: true; game: 'suture'; puzzle: WordPathPuzzle }
+  | { ok: true; game: 'hello-cards'; puzzle: HelloDay }
   | { ok: false; message: string };
 
 function isRecord(v: unknown): v is Record<string, unknown> {
@@ -72,11 +85,32 @@ function checkTriage(puzzle: unknown): TriagePuzzle | string {
   };
 }
 
+/** Validates the day's hello cards with the rules of the sample file (src/content/game-schemas.ts). */
+function checkHelloCards(puzzle: unknown): HelloDay | string {
+  if (!isRecord(puzzle)) return 'the puzzle must be an object.';
+  const { starters } = puzzle;
+  if (!Array.isArray(starters) || starters.length < 1 || starters.length > 20) return 'starters must be a list of 1 to 20.';
+  const clean: HelloStarter[] = [];
+  for (const [i, starter] of starters.entries()) {
+    if (!isRecord(starter)) return `starter ${i + 1} must be an object.`;
+    const { id, category, depth, text } = starter;
+    if (typeof id !== 'string' || !/^[a-z]+(-[a-z0-9]+)+$/.test(id) || id.length > 64) return `starter ${i + 1} needs a short id.`;
+    if (clean.some((other) => other.id === id)) return `starter ${i + 1} repeats an id.`;
+    if (!isHelloCategory(category)) return `starter ${i + 1} needs a known category.`;
+    if (!(HELLO_DEPTHS as readonly unknown[]).includes(depth)) return `starter ${i + 1} needs a known depth.`;
+    if (typeof text !== 'string' || !/^\S.{3,138}\?$/.test(text) || /https?:|www\.|@|<|>/i.test(text)) {
+      return `starter ${i + 1} must be a question of 5 to 140 characters, with no link.`;
+    }
+    clean.push({ id, category, depth: depth as HelloDepth, text });
+  }
+  return { starters: clean };
+}
+
 /**
  * Checks a daily puzzle payload before any game sees it.
  *
  * Accepts `{ game, date, puzzle }` where:
- * - `game` is one of the four daily games (`pulse`, `cueword`, `triage`, `suture`)
+ * - `game` is one of the daily games (`pulse`, `cueword`, `triage`, `suture`) or `hello-cards`
  * - `date` is exactly `today` (YYYY-MM-DD) — yesterday's and tomorrow's are refused
  * - `puzzle` passes the game's own structural checks
  *
@@ -122,7 +156,24 @@ export function acceptPuzzle(payload: unknown, today: string): AcceptResult {
         return { ok: false, message: e instanceof Error ? e.message : 'invalid puzzle.' };
       }
     }
+    case 'hello-cards': {
+      const result = checkHelloCards(puzzle);
+      if (typeof result === 'string') return { ok: false, message: result };
+      return { ok: true, game: 'hello-cards', puzzle: result };
+    }
   }
+}
+
+/** One line of plain text, 1 to `max` characters. */
+const isLine = (value: unknown, max: number): value is string =>
+  typeof value === 'string' && value.trim() !== '' && value.length <= max && !/[\u0000-\u001f\u007f-\u009f]/.test(value);
+
+/** The theme in a `{ game: 'theme', date, puzzle }` payload for today, or undefined: a theme that isn't right isn't shown. */
+export function acceptTheme(payload: unknown, today: string): DayTheme | undefined {
+  if (!isRecord(payload) || payload.game !== 'theme' || payload.date !== today || !isRecord(payload.puzzle)) return undefined;
+  const { theme, occasion } = payload.puzzle;
+  if (!isLine(theme, 40) || (occasion !== undefined && !isLine(occasion, 60))) return undefined;
+  return { theme: theme.trim(), ...(occasion === undefined ? {} : { occasion: occasion.trim() }) };
 }
 
 /**

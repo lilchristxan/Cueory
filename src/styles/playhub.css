@@ -137,9 +137,19 @@
   }
 
   .play-sample-note {
+    display: grid;
     margin: var(--play-note-margin);
     font-size: var(--play-date-size);
     color: var(--play-ink-muted);
+  }
+
+  /* The day's theme takes the note's place, in the room the note keeps, so nothing below moves. */
+  .play-sample-note > * {
+    grid-area: 1 / 1;
+  }
+
+  .play-sample-note:has([data-day-theme]:not([hidden])) > :first-child {
+    visibility: hidden;
   }
 
   /* Totals / account slot inside the today strip */
