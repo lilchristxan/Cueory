@@ -259,6 +259,10 @@ window, for that one window: never put it in a file or a message.
 13. Open the locked staging site and go to `/play`. You should see today's theme where the sample note was, and the
     games play today's real puzzles.
 
+The live site asks the database only once three things are true: its Cloudflare build has the two database settings
+(GO-LIVE 1.8), `/privacy` says that opening a daily game contacts the database, and `realPuzzlesOpen` in
+`src/config/site.ts` is `true`. Claude changes the last two together in one pull request when you say so.
+
 For the live site, do steps 2, 3 and 5 to 12 again with **cueory-prod**'s address and secret key, with two changes: also
 type `export CUEORY_PROD_PROJECT_REF=` followed by its 20 letters and digits, and end step 11 with ` --apply --production`.
 Keep `CUEORY_STAGING_PROJECT_REF` set to staging's.

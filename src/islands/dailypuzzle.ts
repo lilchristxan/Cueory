@@ -6,6 +6,9 @@
  * Anything else means the game plays its sample exactly as it does without a database, and nothing is said about it: no
  * database address in this build (then nothing is ever requested), a database that is asleep, slow or failing, a day with
  * nothing loaded, or an answer that doesn't pass the check.
+ *
+ * Nothing is requested either on a page the build left without its theme line (`data-day-theme`): the live build leaves
+ * it out until `realPuzzlesOpen` (src/config/site.ts) is turned on, with the privacy page's sentence about it.
  */
 import { localDay } from './gameresults';
 import { dayNumber } from './pulse';
@@ -27,8 +30,9 @@ const settings = supabaseSettings({
   PUBLIC_SUPABASE_PUBLISHABLE_KEY: import.meta.env.PUBLIC_SUPABASE_PUBLISHABLE_KEY,
 });
 
-/** Whether this build has a database to ask. */
-export const hasDayPuzzles = settings.enabled;
+/** Whether this page has a database to ask, and may ask it. */
+export const hasDayPuzzles = (): boolean =>
+  settings.enabled && typeof document !== 'undefined' && document.querySelector('[data-day-theme]') !== null;
 
 /** The longest a game waits for its puzzle before it plays the sample. */
 export const DAY_WAIT_MS = 2500;
@@ -58,7 +62,7 @@ const asked = new Map<string, Promise<Today>>();
 
 /** Today's puzzle and theme. Asked once per page, day and game, whoever needs it, and never again after a failure. */
 export function loadToday(feed: DayFeed, now: Date = new Date()): Promise<Today> {
-  if (!settings.enabled) return Promise.resolve(SAMPLE_DAY);
+  if (!settings.enabled || !hasDayPuzzles()) return Promise.resolve(SAMPLE_DAY);
   const key = `${feed} ${localDay(now)}`;
   let today = asked.get(key);
   if (!today) {

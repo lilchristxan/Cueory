@@ -24,8 +24,10 @@ const word = row('pulse', { word: 'olive', cue: 'a stand-in' });
 const theme = row('theme', { theme: 'sample theme', occasion: 'a sample day' });
 
 /** The module as a build with (or without) a database has it, and the requests it makes. */
-async function build(answer: () => Promise<Response> | Response, env: Record<string, string> = { PUBLIC_SUPABASE_URL: PROJECT, PUBLIC_SUPABASE_PUBLISHABLE_KEY: KEY }) {
+async function build(answer: () => Promise<Response> | Response, env: Record<string, string> = { PUBLIC_SUPABASE_URL: PROJECT, PUBLIC_SUPABASE_PUBLISHABLE_KEY: KEY }, themeLine = true) {
   vi.resetModules();
+  // The page's own theme line is what says this build may ask (realPuzzlesShown).
+  vi.stubGlobal('document', { querySelector: (selector: string) => (themeLine && selector === '[data-day-theme]' ? {} : null) });
   vi.stubEnv('PUBLIC_SUPABASE_URL', '');
   vi.stubEnv('PUBLIC_SUPABASE_PUBLISHABLE_KEY', '');
   for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value);
@@ -44,15 +46,31 @@ afterEach(() => {
 describe('asking the database for today', () => {
   it('never asks in a build without a database address, and hands back the samples', async () => {
     const day = await build(json([word]), {});
-    expect(day.hasDayPuzzles).toBe(false);
+    expect(day.hasDayPuzzles()).toBe(false);
     expect(await day.dayPuzzles('pulse', words, TODAY)).toEqual(words);
     expect(await day.loadToday('theme', TODAY)).toEqual({ puzzles: [] });
     expect(day.fetch).not.toHaveBeenCalled();
   });
 
+  it('never asks on a page the build left without its theme line (the live site, until the switch is on)', async () => {
+    const day = await build(json([word, theme]), undefined, false);
+    expect(day.hasDayPuzzles()).toBe(false);
+    expect(await day.dayPuzzles('pulse', words, TODAY)).toEqual(words);
+    expect(day.fetch).not.toHaveBeenCalled();
+    const { realPuzzlesShown } = await import('../../src/config/crossword');
+    const { realPuzzlesOpen } = await import('../../src/config/site');
+    expect(realPuzzlesOpen).toBe(false);
+    expect(realPuzzlesShown({ WORKERS_CI: '1', WORKERS_CI_BRANCH: 'main' })).toBe(false);
+    expect(realPuzzlesShown({ WORKERS_CI: '1', WORKERS_CI_BRANCH: 'staging' })).toBe(true);
+    expect(realPuzzlesShown({ WORKERS_CI: '1', WORKERS_CI_BRANCH: 'main' }, true)).toBe(true);
+    for (const page of ['src/components/GameFrame.astro', 'src/pages/play.astro']) {
+      expect(readFileSync(new URL(`../../${page}`, import.meta.url), 'utf8')).toMatch(/\{realPuzzlesShown\(.*?\) && <(p|span)[^>]*data-day-theme/);
+    }
+  });
+
   it('asks for one game and one date with the public key only, once however many parts of the page need it', async () => {
     const day = await build(json([word, theme]));
-    expect(day.hasDayPuzzles).toBe(true);
+    expect(day.hasDayPuzzles()).toBe(true);
     await Promise.all([day.dayPuzzles('pulse', words, TODAY), day.loadToday('pulse', TODAY)]);
     await day.dayPuzzles('pulse', words, new Date(2026, 11, 29, 23, 59));
     expect(day.fetch.mock.calls).toEqual([[`${PROJECT}/rest/v1/rpc/daily_puzzle?game=pulse&day=${DATE}`, { headers: { apikey: KEY } }]]);
@@ -171,6 +189,7 @@ describe("the day's theme", () => {
   });
 
   it('leaves the line hidden on a day without one, and without a database', async () => {
+    // (the stand-in page here has a line either way: these two are about the answer and the settings)
     for (const day of [await build(json([])), await build(json([theme]), {})]) {
       const hidden = line('theme');
       await day.showDayTheme(page(hidden));

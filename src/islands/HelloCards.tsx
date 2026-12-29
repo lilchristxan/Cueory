@@ -23,15 +23,19 @@ const faceClass =
 
 /** The standing pile, with the cards made for today on top when this build has a database to ask. */
 export default function HelloCards({ starters }: { starters: HelloStarter[] }) {
-  const today = useDayPuzzles('hello-cards', starters);
-  return today ? <HelloDeck starters={today} /> : null;
+  const [day, setDay] = useState(() => dayIndex(new Date()));
+  const today = useDayPuzzles('hello-cards', starters, day);
+  return today ? <HelloDeck starters={today} onNewDay={setDay} /> : null;
 }
 
 /**
  * Flip-the-card conversation starters. The card is one real button: tap, click, Enter or Space turns it over
  * (aria-pressed says which side shows). Choices stay in memory only; nothing is scored, saved or sent.
  */
-function HelloDeck({ starters }: { starters: readonly HelloStarter[] }) {
+function HelloDeck({ starters: all, onNewDay }: { starters: readonly HelloStarter[]; onNewDay: (day: number) => void }) {
+  const [today, setToday] = useState(() => new Date());
+  // Cards made for one day leave the pile when that day is over.
+  const starters = useMemo(() => all.filter((starter) => starter.day === undefined || starter.day === dayIndex(today)), [all, today]);
   const [depth, setDepth] = useState<HelloDepth>('small');
   const [current, setCurrent] = useState<HelloStarter | null>(null);
   const [seen, setSeen] = useState<string[]>([]);
@@ -44,7 +48,6 @@ function HelloDeck({ starters }: { starters: readonly HelloStarter[] }) {
   const [ready, setReady] = useState(false);
   const { soundAllowed } = useSharedGameSettings();
   const cardRef = useRef<HTMLButtonElement>(null);
-  const [today, setToday] = useState(() => new Date());
   const dayRef = useRef(dayIndex(today));
   const daily = useMemo(() => promptOfTheDay(starters, today, depth), [starters, today, depth]);
 
@@ -92,6 +95,7 @@ function HelloDeck({ starters }: { starters: readonly HelloStarter[] }) {
     const nextDay = dayIndex(today);
     if (nextDay === dayRef.current) return;
     dayRef.current = nextDay;
+    onNewDay(nextDay);
     setFlipsToday(0);
     setRevealedToday(new Set());
     setCompletionDismissed(false);

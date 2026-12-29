@@ -142,6 +142,14 @@ export const accountsOpen: boolean = false;
  */
 export const crosswordOpen: boolean = false;
 
+/**
+ * Whether the live site asks the database for each day's real puzzle and theme (src/islands/dailypuzzle.ts). It stays
+ * false until `/privacy` says that opening a daily game contacts the database; set it to true in the same pull request
+ * that adds that sentence. Builds that may show drafts (staging, previews, local and test builds) ask already, so the
+ * puzzles can be checked there first.
+ */
+export const realPuzzlesOpen: boolean = false;
+
 /** Keep the account links and the already-planned promo label together for either launch state. */
 export function accountLaunch(open: boolean) {
   return {

@@ -3,9 +3,14 @@
  * that may show drafts keep the sample crossword so its tests still run (see draftsAllowed in anatomylab.ts).
  */
 import { draftsAllowed, type BuildEnv } from '../islands/anatomylab';
-import { crosswordOpen } from './site';
+import { crosswordOpen, realPuzzlesOpen } from './site';
 
 export function crosswordShown(env: BuildEnv, open: boolean = crosswordOpen): boolean {
+  return open || draftsAllowed(env);
+}
+
+/** Whether this build's pages may ask the database for the day's real puzzle and theme (site.ts `realPuzzlesOpen`). */
+export function realPuzzlesShown(env: BuildEnv, open: boolean = realPuzzlesOpen): boolean {
   return open || draftsAllowed(env);
 }
 

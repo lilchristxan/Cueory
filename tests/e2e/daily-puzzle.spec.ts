@@ -3,7 +3,7 @@ import { expect, test, type Page, type Route } from '@playwright/test';
 import { build } from 'esbuild';
 import { readdirSync, readFileSync } from 'node:fs';
 import { dayNumber, puzzleForDay } from '../../src/islands/pulse';
-import { fixClock } from './clock';
+import { fixClock, markPanelsSeen } from './clock';
 import { silenceGameSound } from './quiet-games';
 
 /**
@@ -115,9 +115,14 @@ const places = (page: Page) => page.evaluate(() =>
     .filter(([selector, part]) => part && !(selector === '.game-frame-board' && document.querySelector('#with-database')))
     .map(([selector, part]) => `${selector} ${part!.getBoundingClientRect().top} ${part!.getBoundingClientRect().left}`));
 
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page }, info) => {
   await silenceGameSound(page);
-  await fixClock(page, NOON);
+  if (info.title.includes('midnight')) {
+    await page.clock.install({ time: new Date('2026-12-29T23:59:30') });
+    await markPanelsSeen(page);
+  } else {
+    await fixClock(page, NOON);
+  }
 });
 
 test("wordpill plays the day's real word, shows its theme, and asks once with nothing about the visitor", async ({ page }) => {
@@ -180,6 +185,22 @@ test("hello cards put the day's own cards first and make one the prompt of the d
   await expect(page.getByTestId('hello-daily-text')).toHaveText(own.text);
   await page.getByTestId('hello-card').click();
   await expect(page.getByTestId('hello-card-text')).toHaveText(own.text);
+});
+
+test("hello cards left open across midnight drop yesterday's cards and ask for the new day's", async ({ page }) => {
+  const own = (day: string) => ({ id: `patient-${day}`, category: 'patients', depth: 'small', text: `A stand-in question for ${day}?` });
+  const asked = await open(page, '/play/hello-cards', (route) => {
+    const day = new URL(route.request().url()).searchParams.get('day')!;
+    return [{ game: 'hello-cards', date: day, puzzle: { starters: [own(day)] } }];
+  });
+  const daily = page.getByTestId('hello-daily-text');
+  await expect(daily).toHaveText(own('2026-12-29').text);
+  await page.clock.fastForward(60_000);
+  await expect(daily).toHaveText(own('2026-12-30').text);
+  expect(asked.map(({ url }) => new URL(url).searchParams.get('day'))).toEqual(['2026-12-29', '2026-12-30']);
+  // Yesterday's card is out of the pile: the first card drawn is today's.
+  await page.getByTestId('hello-card').click();
+  await expect(page.getByTestId('hello-card-text')).toHaveText(own('2026-12-30').text);
 });
 
 for (const path of ['/play', '/play/sudoku', '/play/wordpill', '/play/tachyyy']) {
